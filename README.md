@@ -1,25 +1,23 @@
-# Development
+# Termwork
 
-Your new bare-bones project includes minimal organization with a single `main.rs` file and a few assets.
+Termwork is a mobile-first contract overview built with Dioxus 0.7. Its dashboard
+shows recurring costs and upcoming cancellation deadlines; the contract list,
+contract details, and cost analysis are separate router pages.
 
-```
-project/
-├─ assets/ # Any assets that are used by the app should be placed here
-├─ src/
-│  ├─ main.rs # main.rs is the entry point to your application and currently contains all components for the app
-├─ Cargo.toml # The Cargo.toml file defines the dependencies and feature flags for your project
-```
-
-### Serving Your App
-
-Run the following command in the root of your project to start developing with the default platform:
+## Run locally
 
 ```bash
 dx serve
 ```
 
-To run for a different platform, use the `--platform platform` flag. E.g.
-```bash
-dx serve --platform desktop
-```
+## Structure
+
+- `src/domain.rs` defines categories, contracts, billing terms, cancellation
+  rules, reminders, and documents.
+- `src/data.rs` provides sample contracts for the prototype.
+- `src/components/` contains the shared shell and reusable UI components.
+- `src/views/` contains separate dashboard, contract list/detail, create form,
+  and analytics pages.
+- `assets/token.css` defines light/dark-aware design tokens with `light-dark()`.
+- `assets/main.css` contains layout and component styles.
 

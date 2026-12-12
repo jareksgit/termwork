@@ -1,0 +1,100 @@
+use dioxus::prelude::*;
+
+use crate::{
+    components::{ContractCard, MetricCard, PageHeading},
+    domain::{format_date, format_euro, Contract, ContractStatus},
+    Route,
+};
+
+#[component]
+pub fn HomePage() -> Element {
+    let contracts = use_context::<Signal<Vec<Contract>>>()();
+    let active: Vec<Contract> = contracts
+        .iter()
+        .filter(|contract| contract.status == ContractStatus::Active)
+        .cloned()
+        .collect();
+    let monthly_total: u64 = active.iter().map(Contract::monthly_cost_cents).sum();
+    let next_deadline = active
+        .iter()
+        .filter_map(|contract| {
+            contract
+                .cancellation_rule
+                .cancellation_deadline_cached
+                .as_ref()
+                .map(|date| (contract, date))
+        })
+        .min_by(|(_, a), (_, b)| a.cmp(b));
+
+    rsx! {
+        div { class: "HomePage",
+            PageHeading {
+                title: "Deine Verträge".to_string(),
+                subtitle: "Alles Wichtige. Klar sortiert.".to_string()
+            }
+            section { class: "HomePage__hero",
+            div { class: "HomePage__heroKicker", "MONATLICHE FIXKOSTEN" }
+            div { class: "HomePage__heroTotal", "{format_euro(monthly_total)}" }
+            div { class: "HomePage__heroFoot",
+                span { class: "HomePage__liveIndicator" }
+                span { "{active.len()} aktive Verträge" }
+                span { class: "HomePage__heroDivider", "·" }
+                span { "Hochgerechnet pro Monat" }
+            }
+            div { class: "HomePage__heroArt", "↗" }
+        }
+        section { class: "HomePage__metrics",
+            MetricCard {
+                label: "Nächste Frist".to_string(),
+                value: next_deadline.map(|(_, date)| format_date(date)).unwrap_or_else(|| "—".to_string()),
+                note: next_deadline.map(|(contract, _)| contract.provider_name.as_str()).unwrap_or("Keine Frist eingetragen").to_string(),
+                icon: "◷".to_string()
+            }
+            MetricCard {
+                label: "Jahresbudget".to_string(),
+                value: format_euro(monthly_total * 12),
+                note: "Basierend auf aktuellen Preisen".to_string(),
+                icon: "↗".to_string()
+            }
+        }
+        section { class: "HomePage__section",
+            div { class: "HomePage__sectionHeading",
+                div {
+                    h2 { "Anstehende Fristen" }
+                    p { "Damit nichts untergeht" }
+                }
+                Link { to: Route::Contracts {}, class: "HomePage__link", "Alle ansehen" }
+            }
+            if let Some((contract, date)) = next_deadline {
+                Link { to: Route::ContractDetail { id: contract.id.clone() }, class: "HomePage__deadline",
+                    span { class: "HomePage__deadlineSymbol", "!" }
+                    div {
+                        strong { "{contract.provider_name}" }
+                        span { "Spätester Kündigungstermin · {format_date(date)}" }
+                    }
+                    span { class: "HomePage__cardArrow", "→" }
+                }
+            } else {
+                div { class: "HomePage__empty HomePage__empty--compact",
+                    strong { "Keine Fristen in Sicht" }
+                    span { "Ergänze Vertragsdaten, um Fristen zu sehen." }
+                    }
+                }
+            }
+        }
+        section { class: "HomePage__section",
+            div { class: "HomePage__sectionHeading",
+                div {
+                    h2 { "Deine Verträge" }
+                    p { "{active.len()} aktiv" }
+                }
+                Link { to: Route::Contracts {}, class: "HomePage__link", "Zur Übersicht" }
+            }
+            div { class: "HomePage__contractList",
+                for contract in active.iter().take(3) {
+                    ContractCard { contract: contract.clone() }
+                }
+            }
+        }
+    }
+}
