@@ -3,8 +3,8 @@ use dioxus::prelude::*;
 use crate::{
     app::Route,
     components::ViewHeading,
-    domain::{format_date, format_euro, Contract, ContractStatus},
-    features::contracts::list::ContractCard,
+    domain::{format_date, format_euro, Contract, Status},
+    features::contracts::{list::ContractCard, monthly_euro_cents},
 };
 
 use super::metric_card::MetricCard;
@@ -14,16 +14,21 @@ pub(crate) fn DashboardView() -> Element {
     let contracts = use_context::<Signal<Vec<Contract>>>()();
     let active: Vec<Contract> = contracts
         .iter()
-        .filter(|contract| contract.status == ContractStatus::Active)
+        .filter(|contract| contract.basics.status == Status::Active)
         .cloned()
         .collect();
-    let monthly_total: u64 = active.iter().map(Contract::monthly_cost_cents).sum();
+    let monthly_total: u64 = active.iter().map(monthly_euro_cents).sum();
+    let has_other_currencies = active.iter().any(|contract| {
+        contract
+            .current_billing_term()
+            .is_some_and(|term| term.currency != "EUR")
+    });
     let next_deadline = active
         .iter()
         .filter_map(|contract| {
             contract
-                .cancellation_rule
-                .cancellation_deadline_cached
+                .term_deadlines
+                .cancellation_deadline
                 .as_ref()
                 .map(|date| (contract, date))
         })
@@ -42,7 +47,7 @@ pub(crate) fn DashboardView() -> Element {
                 span { class: "DashboardView__liveIndicator" }
                 span { "{active.len()} aktive Verträge" }
                 span { class: "DashboardView__heroDivider", "·" }
-                span { "Hochgerechnet pro Monat" }
+                span { if has_other_currencies { "Nur Preise in EUR" } else { "Hochgerechnet pro Monat" } }
             }
             div { class: "DashboardView__heroArt", "↗" }
         }
@@ -50,7 +55,7 @@ pub(crate) fn DashboardView() -> Element {
             MetricCard {
                 label: "Nächste Frist".to_string(),
                 value: next_deadline.map(|(_, date)| format_date(date)).unwrap_or_else(|| "—".to_string()),
-                note: next_deadline.map(|(contract, _)| contract.provider_name.as_str()).unwrap_or("Keine Frist eingetragen").to_string(),
+                note: next_deadline.map(|(contract, _)| contract.basics.provider_name.as_str()).unwrap_or("Keine Frist eingetragen").to_string(),
                 icon: "◷".to_string()
             }
             MetricCard {
@@ -72,7 +77,7 @@ pub(crate) fn DashboardView() -> Element {
                 Link { to: Route::ContractDetail { id: contract.id.clone() }, class: "DashboardView__deadline",
                     span { class: "DashboardView__deadlineSymbol", "!" }
                     div {
-                        strong { "{contract.provider_name}" }
+                        strong { "{contract.basics.provider_name}" }
                         span { "Spätester Kündigungstermin · {format_date(date)}" }
                     }
                     span { class: "DashboardView__cardArrow", "→" }

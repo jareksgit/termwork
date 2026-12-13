@@ -2,7 +2,8 @@ use dioxus::prelude::*;
 
 use crate::{
     components::ViewHeading,
-    domain::{categories, format_euro, Contract, ContractStatus},
+    domain::{categories, format_euro, Contract, Status},
+    features::contracts::{format_amount, monthly_euro_cents},
 };
 
 #[component]
@@ -10,12 +11,17 @@ pub(crate) fn AnalyticsView() -> Element {
     let contracts = use_context::<Signal<Vec<Contract>>>()();
     let active: Vec<&Contract> = contracts
         .iter()
-        .filter(|contract| contract.status == ContractStatus::Active)
+        .filter(|contract| contract.basics.status == Status::Active)
         .collect();
     let total_monthly: u64 = active
         .iter()
-        .map(|contract| contract.monthly_cost_cents())
+        .map(|contract| monthly_euro_cents(contract))
         .sum();
+    let has_other_currencies = active.iter().any(|contract| {
+        contract
+            .current_billing_term()
+            .is_some_and(|term| term.currency != "EUR")
+    });
     let categories = categories();
 
     rsx! {
@@ -28,6 +34,9 @@ pub(crate) fn AnalyticsView() -> Element {
             span { class: "AnalyticsView__eyebrow", "MONATLICHE GESAMTKOSTEN" }
             strong { "{format_euro(total_monthly)}" }
             span { "entspricht {format_euro(total_monthly * 12)} pro Jahr" }
+            if has_other_currencies {
+                span { "Nur Preise in EUR" }
+            }
         }
         section { class: "AnalyticsView__section",
             div { class: "AnalyticsView__sectionHeading",
@@ -41,8 +50,8 @@ pub(crate) fn AnalyticsView() -> Element {
                     {
                         let category_total: u64 = active
                             .iter()
-                            .filter(|contract| contract.category.id == category.id)
-                            .map(|contract| contract.monthly_cost_cents())
+                            .filter(|contract| contract.basics.category.id == category.id)
+                            .map(|contract| monthly_euro_cents(contract))
                             .sum();
                         let percent = if total_monthly == 0 { 0 } else { (category_total * 100 / total_monthly) as u8 };
                         rsx! {
@@ -71,12 +80,12 @@ pub(crate) fn AnalyticsView() -> Element {
             div { class: "AnalyticsView__panel",
                 for contract in active {
                     div { class: "AnalyticsView__summaryRow",
-                        span { "{contract.category.icon} {contract.provider_name}" }
+                        span { "{contract.basics.category.icon} {contract.basics.provider_name}" }
                         strong {
-                            if contract.billing_terms.is_empty() {
-                                "Preis offen"
+                            if let Some(schedule) = contract.current_billing_term() {
+                                "{format_amount(contract.monthly_cost_cents(), &schedule.currency)} / Monat"
                             } else {
-                                "{format_euro(contract.monthly_cost_cents())} / Monat"
+                                "Preis offen"
                             }
                         }
                     }

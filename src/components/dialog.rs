@@ -59,11 +59,3 @@ pub fn Dialog(
         }
     }
 }
-
-#[derive(Clone, Copy, Default, PartialEq)]
-pub enum DialogState {
-    #[default]
-    Closed,
-    Open,
-    Closing,
-}

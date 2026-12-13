@@ -17,13 +17,15 @@ pub(crate) fn ContractsListView() -> Element {
         .iter()
         .filter(|contract| {
             let matches_category =
-                selected_category() == "all" || contract.category.id == selected_category();
+                selected_category() == "all" || contract.basics.category.id == selected_category();
             let matches_query = query().trim().is_empty()
                 || contract
+                    .basics
                     .provider_name
                     .to_lowercase()
                     .contains(&query().to_lowercase())
                 || contract
+                    .details
                     .contract_number
                     .as_deref()
                     .unwrap_or_default()

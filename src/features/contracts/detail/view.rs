@@ -2,25 +2,28 @@ use dioxus::prelude::*;
 
 use crate::{
     app::Route,
-    components::{Badge, Button, ButtonVariant, Dialog, ViewHeading},
+    components::{Button, ButtonLink, ButtonVariant, Dialog, ViewHeading},
     domain::Contract,
 };
 
-use super::details::ContractDetails;
+use super::super::components::{
+    SectionBasics, SectionBillingSchedules, SectionDetails, SectionReminderRules,
+    SectionTermDeadlines,
+};
 
 const TITLE_ID: &str = "contract-details-title";
 
 #[component]
 pub(crate) fn ContractDetailView(id: String) -> Element {
-    let mut store = use_context::<Signal<Vec<Contract>>>();
+    let store = use_context::<Signal<Vec<Contract>>>();
     let contract = store
         .read()
         .iter()
         .find(|contract| contract.id == id)
         .cloned();
+    let has_contract = contract.is_some();
     let mut closing = use_signal(|| false);
     let nav = use_navigator();
-    let notes_contract_id = id.clone();
 
     rsx! {
         Dialog {
@@ -31,32 +34,20 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
                 nav.replace(Route::Contracts {});
             },
             header: rsx! {
-                if let Some(contract) = contract.as_ref() {
-                    ViewHeading {
-                        title_id: TITLE_ID,
-                        title: contract.provider_name.as_str(),
-                        leading: rsx! {
-                            Badge { label: contract.category.name.as_str(), icon: contract.category.icon.as_str() }
-                        },
-                    }
-                } else {
-                    ViewHeading { title_id: TITLE_ID, title: "Vertrag nicht gefunden" }
+                ViewHeading {
+                    title_id: TITLE_ID,
+                    title: contract.as_ref().map(|contract| contract.basics.provider_name.as_str())
+                        .unwrap_or("Vertrag nicht gefunden"),
                 }
             },
             content: rsx! {
                 if let Some(contract) = contract {
-                    ContractDetails {
-                        contract,
-                        on_status_change: move |status| {
-                            if let Some(contract) = store.write().iter_mut().find(|contract| contract.id == id) {
-                                contract.status = status;
-                            }
-                        },
-                        on_notes_change: move |notes: String| {
-                            if let Some(contract) = store.write().iter_mut().find(|contract| contract.id == notes_contract_id) {
-                                contract.notes = (!notes.is_empty()).then_some(notes);
-                            }
-                        },
+                    div { class: "ContractDetails",
+                        SectionBasics { basics: contract.basics }
+                        SectionTermDeadlines { terms: contract.term_deadlines }
+                        SectionBillingSchedules { schedules: contract.billing_schedules }
+                        SectionDetails { details: contract.details }
+                        SectionReminderRules { rules: contract.reminder_rules }
                     }
                 } else {
                     p { "Dieser Vertrag ist nicht mehr verfügbar." }
@@ -68,6 +59,13 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
                         variant: ButtonVariant::Soft,
                         onclick: move |_| closing.set(true),
                         "Schließen"
+                    }
+                    if has_contract {
+                        ButtonLink {
+                            to: Route::ContractEdit { id: Some(id) },
+                            variant: ButtonVariant::Primary,
+                            "Bearbeiten"
+                        }
                     }
                 }
             },

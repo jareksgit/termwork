@@ -1,6 +1,7 @@
 use crate::domain::{
-    category_for, BillingCycle, BillingTerm, CancellationRule, Contract, ContractStatus, Document,
-    DocumentType, NoticeUnit, ReminderChannel, ReminderRule,
+    category_for, Basics, BillingCycle, BillingSchedule, BillingSchedules, CancellationRule,
+    Contract, Details, Document, DocumentType, NoticeUnit, ReminderChannel, ReminderRule,
+    ReminderRules, Status, TermDeadlines,
 };
 
 pub fn seed_contracts() -> Vec<Contract> {
@@ -17,6 +18,8 @@ pub fn seed_contracts() -> Vec<Contract> {
             30,
             NoticeUnit::Days,
             "VF-99482104",
+            "KD-100284",
+            "https://vodafone.example/kuendigung",
         ),
         sample_contract(
             "c-vattenfall",
@@ -30,6 +33,8 @@ pub fn seed_contracts() -> Vec<Contract> {
             1,
             NoticeUnit::Months,
             "EL-7741290",
+            "KD-200731",
+            "kuendigung@vattenfall.example",
         ),
         sample_contract(
             "c-huk24",
@@ -43,6 +48,8 @@ pub fn seed_contracts() -> Vec<Contract> {
             1,
             NoticeUnit::Months,
             "KFZ-8820194",
+            "KD-300462",
+            "https://huk24.example/kuendigung",
         ),
         sample_contract(
             "c-allianz",
@@ -56,6 +63,8 @@ pub fn seed_contracts() -> Vec<Contract> {
             3,
             NoticeUnit::Months,
             "ALZ-3391042",
+            "KD-400915",
+            "kuendigung@allianz.example",
         ),
         sample_contract(
             "c-spotify",
@@ -69,6 +78,8 @@ pub fn seed_contracts() -> Vec<Contract> {
             0,
             NoticeUnit::Days,
             "SP-884120",
+            "KD-500618",
+            "https://spotify.example/kuendigung",
         ),
         sample_contract(
             "c-fitx",
@@ -82,6 +93,8 @@ pub fn seed_contracts() -> Vec<Contract> {
             1,
             NoticeUnit::Months,
             "FX-229104",
+            "KD-600357",
+            "kuendigung@fitx.example",
         ),
     ]
 }
@@ -98,58 +111,73 @@ fn sample_contract(
     notice_period_value: u16,
     notice_period_unit: NoticeUnit,
     contract_number: &str,
+    customer_number: &str,
+    cancellation_contact: &str,
 ) -> Contract {
     let contract_id = id.to_string();
     Contract {
         id: contract_id.clone(),
-        provider_name: provider.to_string(),
-        category: category_for(category_id).expect("Seed contract category exists"),
-        status: ContractStatus::Active,
-        contract_number: Some(contract_number.to_string()),
-        customer_number: None,
-        cancellation_url_or_email: None,
-        notes: None,
-        billing_terms: vec![BillingTerm {
-            id: format!("{id}-billing-1"),
-            contract_id: contract_id.clone(),
-            amount_cents,
-            currency: "EUR".to_string(),
-            billing_cycle,
-            valid_from: Some(valid_from.to_string()),
-            valid_to: None,
-            change_reason: None,
-            next_billing_date: None,
-            payment_method: None,
-        }],
-        cancellation_rule: CancellationRule {
-            contract_id: contract_id.clone(),
-            start_date: Some(valid_from.to_string()),
-            minimum_term_months: Some(minimum_term_months),
-            notice_period_value: Some(notice_period_value),
-            notice_period_unit,
-            notice_reference: "zum Ende der Mindestlaufzeit".to_string(),
-            auto_renew_months: Some(12),
-            cancellation_deadline_cached: deadline.map(str::to_string),
+        basics: Basics {
+            provider_name: provider.to_string(),
+            category: category_for(category_id).expect("Seed contract category exists"),
+            status: Status::Active,
         },
-        reminder_rules: vec![
-            reminder(&contract_id, 30, ReminderChannel::InApp),
-            reminder(&contract_id, 14, ReminderChannel::Email),
-            reminder(&contract_id, 3, ReminderChannel::Ics),
-        ],
-        documents: vec![Document {
-            id: format!("{id}-document-1"),
-            contract_id,
-            title: "Vertragsunterlagen".to_string(),
-            doc_type: match category_id {
-                "energy" => DocumentType::Invoice,
-                "insurance" => DocumentType::CancellationConfirmation,
-                "housing" => DocumentType::Other,
-                _ => DocumentType::Contract,
+        term_deadlines: TermDeadlines {
+            start_date: Some(valid_from.to_string()),
+            end_date: None,
+            cancellation_deadline: deadline.map(str::to_string),
+            cancellation_rule: CancellationRule {
+                contract_id: contract_id.clone(),
+                start_date: Some(valid_from.to_string()),
+                minimum_term_months: Some(minimum_term_months),
+                notice_period_value: Some(notice_period_value),
+                notice_period_unit,
+                notice_reference: "zum Ende der Mindestlaufzeit".to_string(),
+                auto_renew_months: Some(12),
+                cancellation_deadline_cached: deadline.map(str::to_string),
             },
-            file_path_or_key: "documents/contract.pdf".to_string(),
-            mime_type: "application/pdf".to_string(),
-            uploaded_at: valid_from.to_string(),
-        }],
+        },
+        billing_schedules: BillingSchedules {
+            billing_schedules: vec![BillingSchedule {
+                id: format!("{id}-billing-1"),
+                contract_id: contract_id.clone(),
+                amount_cents,
+                currency: "EUR".to_string(),
+                billing_cycle,
+                valid_from: Some(valid_from.to_string()),
+                valid_to: None,
+                change_reason: None,
+                next_billing_date: None,
+                payment_method: None,
+            }],
+        },
+        details: Details {
+            contract_number: Some(contract_number.to_string()),
+            customer_number: Some(customer_number.to_string()),
+            cancellation_url_or_email: Some(cancellation_contact.to_string()),
+            notes: None,
+            documents: vec![Document {
+                id: format!("{id}-document-1"),
+                contract_id: contract_id.clone(),
+                title: "Vertragsunterlagen".to_string(),
+                doc_type: match category_id {
+                    "energy" => DocumentType::Invoice,
+                    "insurance" => DocumentType::CancellationConfirmation,
+                    "housing" => DocumentType::Other,
+                    _ => DocumentType::Contract,
+                },
+                file_path_or_key: "documents/contract.pdf".to_string(),
+                mime_type: "application/pdf".to_string(),
+                uploaded_at: valid_from.to_string(),
+            }],
+        },
+        reminder_rules: ReminderRules {
+            reminder_rules: vec![
+                reminder(&contract_id, 30, ReminderChannel::InApp),
+                reminder(&contract_id, 14, ReminderChannel::Email),
+                reminder(&contract_id, 3, ReminderChannel::Ics),
+            ],
+        },
     }
 }
 

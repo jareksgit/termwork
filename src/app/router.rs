@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use super::AppShell;
 use crate::features::{
     analytics::AnalyticsView,
-    contracts::{create::CreateContractView, detail::ContractDetailView, list::ContractsListView},
+    contracts::{detail::ContractDetailView, edit::ContractEditView, list::ContractsListView},
     dashboard::DashboardView,
 };
 
@@ -12,11 +12,11 @@ pub(crate) enum Route {
     #[layout(AppShell)]
     #[route("/")]
     Home {},
-    #[route("/contracts/new")]
-    NewContract {},
     #[layout(ContractsLayout)]
     #[route("/contracts")]
     Contracts {},
+    #[route("/contracts/edit?:id")]
+    ContractEdit { id: Option<String> },
     #[route("/contracts/:id")]
     ContractDetail { id: String },
     #[end_layout]
@@ -43,13 +43,13 @@ fn Contracts() -> Element {
 }
 
 #[component]
-fn NewContract() -> Element {
-    rsx! { CreateContractView {} }
+fn ContractDetail(id: String) -> Element {
+    rsx! { ContractDetailView { key: "{id}", id } }
 }
 
 #[component]
-fn ContractDetail(id: String) -> Element {
-    rsx! { ContractDetailView { key: "{id}", id } }
+fn ContractEdit(id: Option<String>) -> Element {
+    rsx! { ContractEditView { key: "{id:?}", id } }
 }
 
 #[component]

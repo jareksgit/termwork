@@ -4,7 +4,7 @@ use crate::{
     app::Route,
     components::{
         icons::{FileChartColumnIcon, FileTextIcon, HouseIcon, PlusIcon},
-        Button, ButtonVariant, DialogState,
+        Button, ButtonVariant,
     },
 };
 
@@ -14,12 +14,10 @@ pub fn AppNav() -> Element {
     let home_active = matches!(&active_route, Route::Home {});
     let contracts_active = matches!(
         &active_route,
-        Route::Contracts {} | Route::ContractDetail { .. } | Route::NewContract {}
+        Route::Contracts {} | Route::ContractDetail { .. } | Route::ContractEdit { .. }
     );
     let analytics_active = matches!(&active_route, Route::Analytics {});
-    let is_new_contract_route = matches!(&active_route, Route::NewContract {});
-    let mut new_contract_modal_state = use_context::<Signal<DialogState>>();
-    let mut is_draft_toast_visible = use_context::<Signal<bool>>();
+    let nav = use_navigator();
 
     rsx! {
         div { class: "AppNav",
@@ -50,10 +48,7 @@ pub fn AppNav() -> Element {
                 variant: ButtonVariant::Floating,
                 aria_label: "Vertrag hinzufügen",
                 onclick: move |_| {
-                    if !is_new_contract_route {
-                        new_contract_modal_state.set(DialogState::Open);
-                        is_draft_toast_visible.set(false);
-                    }
+                    nav.push(Route::ContractEdit { id: None });
                 },
                 PlusIcon {}
             }

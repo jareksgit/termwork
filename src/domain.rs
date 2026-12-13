@@ -1,17 +1,15 @@
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum ContractStatus {
+pub enum Status {
     Pending,
     Active,
-    NoticeSent,
     Cancelled,
     Ended,
 }
 
-impl ContractStatus {
-    pub const ALL: [Self; 5] = [
+impl Status {
+    pub const ALL: [Self; 4] = [
         Self::Pending,
         Self::Active,
-        Self::NoticeSent,
         Self::Cancelled,
         Self::Ended,
     ];
@@ -20,7 +18,6 @@ impl ContractStatus {
         match self {
             Self::Pending => "pending",
             Self::Active => "active",
-            Self::NoticeSent => "notice_sent",
             Self::Cancelled => "cancelled",
             Self::Ended => "ended",
         }
@@ -32,9 +29,8 @@ impl ContractStatus {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Pending => "Vor Vertragsbeginn",
+            Self::Pending => "Geplant",
             Self::Active => "Aktiv",
-            Self::NoticeSent => "Kündigung vorgemerkt",
             Self::Cancelled => "Gekündigt",
             Self::Ended => "Beendet",
         }
@@ -133,23 +129,19 @@ pub struct Category {
 }
 
 #[derive(Clone, PartialEq)]
-pub struct Contract {
-    pub id: String,
-    pub provider_name: String,
-    pub category: Category,
-    pub status: ContractStatus,
-    pub contract_number: Option<String>,
-    pub customer_number: Option<String>,
-    pub cancellation_url_or_email: Option<String>,
-    pub notes: Option<String>,
-    pub billing_terms: Vec<BillingTerm>,
-    pub cancellation_rule: CancellationRule,
-    pub reminder_rules: Vec<ReminderRule>,
-    pub documents: Vec<Document>,
+pub struct CancellationRule {
+    pub contract_id: String,
+    pub start_date: Option<String>,
+    pub minimum_term_months: Option<u16>,
+    pub notice_period_value: Option<u16>,
+    pub notice_period_unit: NoticeUnit,
+    pub notice_reference: String,
+    pub auto_renew_months: Option<u16>,
+    pub cancellation_deadline_cached: Option<String>,
 }
 
 #[derive(Clone, PartialEq)]
-pub struct BillingTerm {
+pub struct BillingSchedule {
     pub id: String,
     pub contract_id: String,
     pub amount_cents: u64,
@@ -163,15 +155,14 @@ pub struct BillingTerm {
 }
 
 #[derive(Clone, PartialEq)]
-pub struct CancellationRule {
+pub struct Document {
+    pub id: String,
     pub contract_id: String,
-    pub start_date: Option<String>,
-    pub minimum_term_months: Option<u16>,
-    pub notice_period_value: Option<u16>,
-    pub notice_period_unit: NoticeUnit,
-    pub notice_reference: String,
-    pub auto_renew_months: Option<u16>,
-    pub cancellation_deadline_cached: Option<String>,
+    pub title: String,
+    pub doc_type: DocumentType,
+    pub file_path_or_key: String,
+    pub mime_type: String,
+    pub uploaded_at: String,
 }
 
 #[derive(Clone, PartialEq)]
@@ -185,24 +176,57 @@ pub struct ReminderRule {
 }
 
 #[derive(Clone, PartialEq)]
-pub struct Document {
+pub struct Basics {
+    pub provider_name: String,
+    pub category: Category,
+    pub status: Status,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct TermDeadlines {
+    pub start_date: Option<String>,
+    pub end_date: Option<String>,
+    pub cancellation_deadline: Option<String>,
+    pub cancellation_rule: CancellationRule,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct BillingSchedules {
+    pub billing_schedules: Vec<BillingSchedule>,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct Details {
+    pub contract_number: Option<String>,
+    pub customer_number: Option<String>,
+    pub cancellation_url_or_email: Option<String>,
+    pub notes: Option<String>,
+    pub documents: Vec<Document>,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct ReminderRules {
+    pub reminder_rules: Vec<ReminderRule>,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct Contract {
     pub id: String,
-    pub contract_id: String,
-    pub title: String,
-    pub doc_type: DocumentType,
-    pub file_path_or_key: String,
-    pub mime_type: String,
-    pub uploaded_at: String,
+    pub basics: Basics,
+    pub term_deadlines: TermDeadlines,
+    pub billing_schedules: BillingSchedules,
+    pub details: Details,
+    pub reminder_rules: ReminderRules,
 }
 
 impl Contract {
-    pub fn current_billing_term(&self) -> Option<&BillingTerm> {
-        self.billing_terms
+    pub fn current_billing_term(&self) -> Option<&BillingSchedule> {
+        self.billing_schedules.billing_schedules
             .iter()
             .filter(|term| term.valid_to.is_none())
             .max_by(|a, b| a.valid_from.cmp(&b.valid_from))
             .or_else(|| {
-                self.billing_terms
+                self.billing_schedules.billing_schedules
                     .iter()
                     .max_by(|a, b| a.valid_from.cmp(&b.valid_from))
             })
