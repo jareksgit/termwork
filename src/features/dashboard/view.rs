@@ -1,13 +1,16 @@
 use dioxus::prelude::*;
 
 use crate::{
-    components::{ContractCard, MetricCard, PageHeading},
+    app::Route,
+    components::ViewHeading,
     domain::{format_date, format_euro, Contract, ContractStatus},
-    Route,
+    features::contracts::list::ContractCard,
 };
 
+use super::metric_card::MetricCard;
+
 #[component]
-pub fn HomePage() -> Element {
+pub(crate) fn DashboardView() -> Element {
     let contracts = use_context::<Signal<Vec<Contract>>>()();
     let active: Vec<Contract> = contracts
         .iter()
@@ -27,23 +30,23 @@ pub fn HomePage() -> Element {
         .min_by(|(_, a), (_, b)| a.cmp(b));
 
     rsx! {
-        div { class: "HomePage",
-            PageHeading {
+        div { class: "DashboardView",
+            ViewHeading {
                 title: "Deine Verträge".to_string(),
                 subtitle: "Alles Wichtige. Klar sortiert.".to_string()
             }
-            section { class: "HomePage__hero",
-            div { class: "HomePage__heroKicker", "MONATLICHE FIXKOSTEN" }
-            div { class: "HomePage__heroTotal", "{format_euro(monthly_total)}" }
-            div { class: "HomePage__heroFoot",
-                span { class: "HomePage__liveIndicator" }
+            section { class: "DashboardView__hero",
+            div { class: "DashboardView__heroKicker", "MONATLICHE FIXKOSTEN" }
+            div { class: "DashboardView__heroTotal", "{format_euro(monthly_total)}" }
+            div { class: "DashboardView__heroFoot",
+                span { class: "DashboardView__liveIndicator" }
                 span { "{active.len()} aktive Verträge" }
-                span { class: "HomePage__heroDivider", "·" }
+                span { class: "DashboardView__heroDivider", "·" }
                 span { "Hochgerechnet pro Monat" }
             }
-            div { class: "HomePage__heroArt", "↗" }
+            div { class: "DashboardView__heroArt", "↗" }
         }
-        section { class: "HomePage__metrics",
+        section { class: "DashboardView__metrics",
             MetricCard {
                 label: "Nächste Frist".to_string(),
                 value: next_deadline.map(|(_, date)| format_date(date)).unwrap_or_else(|| "—".to_string()),
@@ -57,40 +60,40 @@ pub fn HomePage() -> Element {
                 icon: "↗".to_string()
             }
         }
-        section { class: "HomePage__section",
-            div { class: "HomePage__sectionHeading",
+        section { class: "DashboardView__section",
+            div { class: "DashboardView__sectionHeading",
                 div {
                     h2 { "Anstehende Fristen" }
                     p { "Damit nichts untergeht" }
                 }
-                Link { to: Route::Contracts {}, class: "HomePage__link", "Alle ansehen" }
+                Link { to: Route::Contracts {}, class: "DashboardView__link", "Alle ansehen" }
             }
             if let Some((contract, date)) = next_deadline {
-                Link { to: Route::ContractDetail { id: contract.id.clone() }, class: "HomePage__deadline",
-                    span { class: "HomePage__deadlineSymbol", "!" }
+                Link { to: Route::ContractDetail { id: contract.id.clone() }, class: "DashboardView__deadline",
+                    span { class: "DashboardView__deadlineSymbol", "!" }
                     div {
                         strong { "{contract.provider_name}" }
                         span { "Spätester Kündigungstermin · {format_date(date)}" }
                     }
-                    span { class: "HomePage__cardArrow", "→" }
+                    span { class: "DashboardView__cardArrow", "→" }
                 }
             } else {
-                div { class: "HomePage__empty HomePage__empty--compact",
+                div { class: "DashboardView__empty DashboardView__empty--compact",
                     strong { "Keine Fristen in Sicht" }
                     span { "Ergänze Vertragsdaten, um Fristen zu sehen." }
                     }
                 }
             }
         }
-        section { class: "HomePage__section",
-            div { class: "HomePage__sectionHeading",
+        section { class: "DashboardView__section",
+            div { class: "DashboardView__sectionHeading",
                 div {
                     h2 { "Deine Verträge" }
                     p { "{active.len()} aktiv" }
                 }
-                Link { to: Route::Contracts {}, class: "HomePage__link", "Zur Übersicht" }
+                Link { to: Route::Contracts {}, class: "DashboardView__link", "Zur Übersicht" }
             }
-            div { class: "HomePage__contractList",
+            div { class: "DashboardView__contractList",
                 for contract in active.iter().take(3) {
                     ContractCard { contract: contract.clone() }
                 }

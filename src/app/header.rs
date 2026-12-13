@@ -1,11 +1,11 @@
 use dioxus::prelude::*;
 
 use crate::{
-    components::base::{
+    app::Route,
+    components::{
         icons::{BellIcon, SettingsIcon},
         Button, ButtonVariant,
     },
-    Route,
 };
 
 #[component]

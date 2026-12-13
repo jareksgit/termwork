@@ -1,24 +1,20 @@
 use dioxus::prelude::*;
 
-use super::{
-    dialog::{Dialog, DialogState},
-    header::AppHeader,
-    toast::Toast,
-    AppNav,
-};
+use super::{header::AppHeader, nav::AppNav, Route};
 use crate::{
-    components::{
-        base::{Button, ButtonVariant},
-        NewContractDraft,
+    components::{Dialog, DialogState, Toast, ViewHeading},
+    features::contracts::create::{
+        CreateContractDraft, CreateContractFooter, CreateContractStep, CreateContractView,
     },
-    views::NewContractPage,
-    Route,
 };
+
+const NEW_CONTRACT_TITLE_ID: &str = "new-contract-dialog-title";
 
 #[component]
 pub fn AppShell() -> Element {
     let mut new_contract_modal_state = use_signal(DialogState::default);
-    let mut new_contract_draft = use_signal(NewContractDraft::default);
+    let mut new_contract_draft = use_signal(CreateContractDraft::default);
+    let mut new_contract_step = use_signal(CreateContractStep::default);
     let mut is_draft_toast_visible = use_signal(|| false);
     use_context_provider(|| new_contract_modal_state);
     use_context_provider(|| new_contract_draft);
@@ -32,37 +28,32 @@ pub fn AppShell() -> Element {
                 AppNav {}
                 if new_contract_modal_state() != DialogState::Closed {
                     Dialog {
-                        title_id: "new-contract-dialog-title",
+                        title_id: NEW_CONTRACT_TITLE_ID,
                         header: rsx! {
-                            h1 { id: "new-contract-dialog-title", "Vertrag hinzufügen" }
-                            p { "Lege die wichtigsten Vertragsdaten an." }
+                            ViewHeading {
+                                title_id: NEW_CONTRACT_TITLE_ID,
+                                title: "Vertrag hinzufügen",
+                                subtitle: "Zum Speichern reichen Anbieter und Kategorie.",
+                            }
                         },
-                        content: rsx! { NewContractPage {} },
+                        content: rsx! {                         CreateContractView { modal_step: new_contract_step } },
                         is_closing: new_contract_modal_state() == DialogState::Closing,
                         on_dismiss: move |_| {
                             new_contract_modal_state.set(DialogState::Closing);
                         },
                         on_close_animation_end: move |_| {
                             if new_contract_modal_state() == DialogState::Closing {
-                                if new_contract_draft().is_dirty {
+                                if new_contract_draft.read().is_dirty() {
                                     is_draft_toast_visible.set(true);
                                 }
+                                new_contract_step.set(CreateContractStep::default());
                                 new_contract_modal_state.set(DialogState::Closed);
                             }
                         },
                         footer: rsx! {
-                            div { class: "Dialog__actions",
-                                Button {
-                                    variant: ButtonVariant::Soft,
-                                    onclick: move |_| new_contract_modal_state.set(DialogState::Closing),
-                                    "Abbrechen"
-                                }
-                                Button {
-                                    variant: ButtonVariant::Primary,
-                                    submit: true,
-                                    form: "new-contract-form",
-                                    "Vertrag speichern"
-                                }
+                            CreateContractFooter {
+                                step: new_contract_step,
+                                on_cancel: move |_| new_contract_modal_state.set(DialogState::Closing),
                             }
                         },
                     }
@@ -70,9 +61,10 @@ pub fn AppShell() -> Element {
                 if is_draft_toast_visible() {
                     Toast {
                         message: "Entwurf gespeichert".to_string(),
+                        on_dismiss: move |_| is_draft_toast_visible.set(false),
                         action_label: Some("Verwerfen".to_string()),
                         on_action: move |_| {
-                            new_contract_draft.set(NewContractDraft::default());
+                            new_contract_draft.set(CreateContractDraft::default());
                             is_draft_toast_visible.set(false);
                         },
                     }

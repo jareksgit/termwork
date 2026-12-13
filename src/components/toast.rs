@@ -1,13 +1,25 @@
 use dioxus::prelude::*;
 
-use crate::components::base::{Button, ButtonVariant};
+use crate::components::{Button, ButtonVariant};
 
 #[component]
 pub fn Toast(
     message: String,
+    on_dismiss: EventHandler<()>,
     #[props(default)] action_label: Option<String>,
     #[props(default)] on_action: Option<EventHandler<()>>,
 ) -> Element {
+    use_effect(move || {
+        spawn(async move {
+            let timeout = document::eval(
+                "return new Promise(resolve => setTimeout(() => resolve(null), 7000));",
+            );
+            if timeout.join::<()>().await.is_ok() {
+                on_dismiss.call(());
+            }
+        });
+    });
+
     rsx! {
         div {
             class: "Toast",

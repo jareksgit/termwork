@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::Route;
+use crate::app::Route;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ButtonVariant {

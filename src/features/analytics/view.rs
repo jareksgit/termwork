@@ -1,12 +1,12 @@
 use dioxus::prelude::*;
 
 use crate::{
-    components::PageHeading,
-    domain::{categories, category_for, format_euro, Contract, ContractStatus},
+    components::ViewHeading,
+    domain::{categories, format_euro, Contract, ContractStatus},
 };
 
 #[component]
-pub fn AnalyticsPage() -> Element {
+pub(crate) fn AnalyticsView() -> Element {
     let contracts = use_context::<Signal<Vec<Contract>>>()();
     let active: Vec<&Contract> = contracts
         .iter()
@@ -19,40 +19,40 @@ pub fn AnalyticsPage() -> Element {
     let categories = categories();
 
     rsx! {
-        div { class: "AnalyticsPage",
-            PageHeading {
+        div { class: "AnalyticsView",
+            ViewHeading {
                 title: "Deine Auswertung".to_string(),
                 subtitle: "Kosten verstehen. Besser planen.".to_string()
             }
-            section { class: "AnalyticsPage__total",
-            span { class: "AnalyticsPage__eyebrow", "MONATLICHE GESAMTKOSTEN" }
+            section { class: "AnalyticsView__total",
+            span { class: "AnalyticsView__eyebrow", "MONATLICHE GESAMTKOSTEN" }
             strong { "{format_euro(total_monthly)}" }
             span { "entspricht {format_euro(total_monthly * 12)} pro Jahr" }
         }
-        section { class: "AnalyticsPage__section",
-            div { class: "AnalyticsPage__sectionHeading",
+        section { class: "AnalyticsView__section",
+            div { class: "AnalyticsView__sectionHeading",
                 div {
                     h2 { "Ausgaben nach Kategorie" }
                     p { "Aktive Verträge, monatlich umgerechnet" }
                 }
             }
-            div { class: "AnalyticsPage__panel",
+            div { class: "AnalyticsView__panel",
                 for category in categories.iter() {
                     {
                         let category_total: u64 = active
                             .iter()
-                            .filter(|contract| contract.category_id == category.id)
+                            .filter(|contract| contract.category.id == category.id)
                             .map(|contract| contract.monthly_cost_cents())
                             .sum();
                         let percent = if total_monthly == 0 { 0 } else { (category_total * 100 / total_monthly) as u8 };
                         rsx! {
-                            div { class: "AnalyticsPage__categoryBreakdown",
-                                div { class: "AnalyticsPage__breakdownHeading",
+                            div { class: "AnalyticsView__categoryBreakdown",
+                                div { class: "AnalyticsView__breakdownHeading",
                                     span { "{category.icon} {category.name}" }
                                     strong { "{format_euro(category_total)}" }
                                 }
-                                div { class: "AnalyticsPage__progressTrack",
-                                    div { class: "AnalyticsPage__progressFill", style: "width: {percent}%; background: {category.color};" }
+                                div { class: "AnalyticsView__progressTrack",
+                                    div { class: "AnalyticsView__progressFill", style: "width: {percent}%; background: {category.color};" }
                                     }
                                 }
                             }
@@ -61,18 +61,24 @@ pub fn AnalyticsPage() -> Element {
                 }
             }
         }
-        section { class: "AnalyticsPage__section",
-            div { class: "AnalyticsPage__sectionHeading",
+        section { class: "AnalyticsView__section",
+            div { class: "AnalyticsView__sectionHeading",
                 div {
                     h2 { "Aktive Verträge" }
                     p { "Übersicht über deine laufenden Verpflichtungen" }
                 }
             }
-            div { class: "AnalyticsPage__panel",
+            div { class: "AnalyticsView__panel",
                 for contract in active {
-                    div { class: "AnalyticsPage__summaryRow",
-                        span { "{category_for(&contract.category_id).icon} {contract.provider_name}" }
-                        strong { "{format_euro(contract.monthly_cost_cents())} / Monat" }
+                    div { class: "AnalyticsView__summaryRow",
+                        span { "{contract.category.icon} {contract.provider_name}" }
+                        strong {
+                            if contract.billing_terms.is_empty() {
+                                "Preis offen"
+                            } else {
+                                "{format_euro(contract.monthly_cost_cents())} / Monat"
+                            }
+                        }
                     }
                 }
             }

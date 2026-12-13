@@ -1,15 +1,14 @@
 use dioxus::prelude::*;
 
 use crate::{
-    components::{
-        base::{Button, ButtonVariant, Input},
-        ContractCard, PageHeading,
-    },
+    components::{Button, ButtonVariant, Input, ViewHeading},
     domain::{categories, Contract},
 };
 
+use super::ContractCard;
+
 #[component]
-pub fn ContractsPage() -> Element {
+pub(crate) fn ContractsListView() -> Element {
     let all_contracts = use_context::<Signal<Vec<Contract>>>()();
     let mut query = use_signal(String::new);
     let mut selected_category = use_signal(|| "all".to_string());
@@ -18,7 +17,7 @@ pub fn ContractsPage() -> Element {
         .iter()
         .filter(|contract| {
             let matches_category =
-                selected_category() == "all" || contract.category_id == selected_category();
+                selected_category() == "all" || contract.category.id == selected_category();
             let matches_query = query().trim().is_empty()
                 || contract
                     .provider_name
@@ -36,12 +35,12 @@ pub fn ContractsPage() -> Element {
         .collect();
 
     rsx! {
-        div { class: "ContractsPage",
-            PageHeading {
+        div { class: "ContractsListView",
+            ViewHeading {
                 title: "Verträge".to_string(),
                 subtitle: "{filtered.len()} von {all_contracts.len()} Verträgen"
             }
-            label { class: "ContractsPage__search",
+            label { class: "ContractsListView__search",
             span { aria_hidden: "true", "⌕" }
             Input {
                 r#type: "search",
@@ -51,7 +50,7 @@ pub fn ContractsPage() -> Element {
                 on_value_change: move |value| query.set(value)
             }
         }
-        div { class: "ContractsPage__categoryFilters",
+        div { class: "ContractsListView__categoryFilters",
             Button {
                 variant: ButtonVariant::Filter,
                 aria_pressed: selected_category() == "all",
@@ -72,13 +71,13 @@ pub fn ContractsPage() -> Element {
             }
         }
         if filtered.is_empty() {
-            div { class: "ContractsPage__empty",
-                span { class: "ContractsPage__emptyIcon", "⌕" }
+            div { class: "ContractsListView__empty",
+                span { class: "ContractsListView__emptyIcon", "⌕" }
                 strong { "Keine Verträge gefunden" }
                 span { "Passe deine Suche oder Kategorie an." }
             }
         } else {
-            div { class: "ContractsPage__contractList",
+            div { class: "ContractsListView__contractList",
                 for contract in filtered {
                     ContractCard { contract }
                 }

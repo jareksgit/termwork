@@ -1,6 +1,6 @@
 use crate::domain::{
-    BillingCycle, BillingTerm, CancellationRule, Contract, ContractStatus, Document, DocumentType,
-    NoticeUnit, ReminderChannel, ReminderRule,
+    category_for, BillingCycle, BillingTerm, CancellationRule, Contract, ContractStatus, Document,
+    DocumentType, NoticeUnit, ReminderChannel, ReminderRule,
 };
 
 pub fn seed_contracts() -> Vec<Contract> {
@@ -103,7 +103,7 @@ fn sample_contract(
     Contract {
         id: contract_id.clone(),
         provider_name: provider.to_string(),
-        category_id: category_id.to_string(),
+        category: category_for(category_id).expect("Seed contract category exists"),
         status: ContractStatus::Active,
         contract_number: Some(contract_number.to_string()),
         customer_number: None,
@@ -115,7 +115,7 @@ fn sample_contract(
             amount_cents,
             currency: "EUR".to_string(),
             billing_cycle,
-            valid_from: valid_from.to_string(),
+            valid_from: Some(valid_from.to_string()),
             valid_to: None,
             change_reason: None,
             next_billing_date: None,
@@ -123,12 +123,12 @@ fn sample_contract(
         }],
         cancellation_rule: CancellationRule {
             contract_id: contract_id.clone(),
-            start_date: valid_from.to_string(),
-            minimum_term_months,
-            notice_period_value,
+            start_date: Some(valid_from.to_string()),
+            minimum_term_months: Some(minimum_term_months),
+            notice_period_value: Some(notice_period_value),
             notice_period_unit,
             notice_reference: "zum Ende der Mindestlaufzeit".to_string(),
-            auto_renew_months: 12,
+            auto_renew_months: Some(12),
             cancellation_deadline_cached: deadline.map(str::to_string),
         },
         reminder_rules: vec![

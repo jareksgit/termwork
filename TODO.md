@@ -13,7 +13,7 @@ Done
 - [x] Input -> component
 - [x] Select -> component
 - [x] Badge -> component
-- [x] ContractDetail -> src/components/detail
+- [x] ContractDetail -> features/contracts/detail
 - [x] ContractDetail ->  Dialog
 - [x] Preisstufen -> component
 - [x] status -> neu noch nicht aktiv
@@ -21,17 +21,26 @@ Done
 - [x] Notizen & Besonderheiten
 
 Todo
-- [ ] Formular in steps 
-- [ ] Radio button -> component
+- [x] Dialog öffnet mit sprüngen
+- [x] dialog -> header -> close 
+- [x] Formular in steps 
+- [x] Radio button -> component
+- [x] Dialog__header = PageHeading -> css und design nur PageHeading
+- [x] Toast oben und verschwindet nach 7 sekunden
+- [x] features/contracts/create/form.rs in steps split
+- [x] components/disclosure.rs -> border wie input
+- [ ] create -> weiter nur wenn step 1 ausgefüllt ist
+- [x] ViewHeading -> components
+- [x] view -> contract -> dialog -> detail
+- [x] view -> create_contract -> dialog
+
 
 Later
-- [ ] Formular in steps 
-- [ ] Radio button -> component
 - [ ] dioxus-sdk-storage
 - [ ] dioxus-i18n
 - [ ] error states
 - [ ] green button
 - [ ] app_modal -> bell und settings
 - [ ] PageHeading -> search
-- [ ] concept -> components structure (app, base, detail, form usw.)
-- [ ] dialog -> header -> close 
+- [x] concept -> app, components, features structure
+- [ ] detail copy für vertragsnummer und kundennummer

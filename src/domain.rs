@@ -136,7 +136,7 @@ pub struct Category {
 pub struct Contract {
     pub id: String,
     pub provider_name: String,
-    pub category_id: String,
+    pub category: Category,
     pub status: ContractStatus,
     pub contract_number: Option<String>,
     pub customer_number: Option<String>,
@@ -155,7 +155,7 @@ pub struct BillingTerm {
     pub amount_cents: u64,
     pub currency: String,
     pub billing_cycle: BillingCycle,
-    pub valid_from: String,
+    pub valid_from: Option<String>,
     pub valid_to: Option<String>,
     pub change_reason: Option<String>,
     pub next_billing_date: Option<String>,
@@ -165,12 +165,12 @@ pub struct BillingTerm {
 #[derive(Clone, PartialEq)]
 pub struct CancellationRule {
     pub contract_id: String,
-    pub start_date: String,
-    pub minimum_term_months: u16,
-    pub notice_period_value: u16,
+    pub start_date: Option<String>,
+    pub minimum_term_months: Option<u16>,
+    pub notice_period_value: Option<u16>,
     pub notice_period_unit: NoticeUnit,
     pub notice_reference: String,
-    pub auto_renew_months: u16,
+    pub auto_renew_months: Option<u16>,
     pub cancellation_deadline_cached: Option<String>,
 }
 
@@ -230,6 +230,10 @@ pub fn date_before(value: &str) -> Option<String> {
     let (year, month, day) = parse_date(value)?;
     let (year, month, day) = add_days(year, month, day, -1);
     Some(format!("{year:04}-{month:02}-{day:02}"))
+}
+
+pub fn is_valid_date(value: &str) -> bool {
+    parse_date(value).is_some()
 }
 
 pub fn cancellation_deadline(
@@ -330,6 +334,7 @@ pub fn categories() -> Vec<Category> {
         ("housing", "Wohnen & Haushalt", "🏠", "#e67e22"),
         ("mobility", "Mobilität", "🚗", "#22a05b"),
         ("finance", "Finanzen & Bank", "💳", "#6366f1"),
+        ("other", "Sonstiges", "◦", "#73736c"),
     ]
     .into_iter()
     .enumerate()
@@ -346,20 +351,10 @@ pub fn categories() -> Vec<Category> {
     .collect()
 }
 
-pub fn category_for(category_id: &str) -> Category {
+pub fn category_for(category_id: &str) -> Option<Category> {
     categories()
         .into_iter()
         .find(|category| category.id == category_id)
-        .unwrap_or_else(|| Category {
-            id: "other".to_string(),
-            name: "Sonstiges".to_string(),
-            slug: "other".to_string(),
-            icon: "◦".to_string(),
-            color: "#73736c".to_string(),
-            is_system: true,
-            sort_order: u16::MAX,
-            is_active: true,
-        })
 }
 
 #[cfg(test)]

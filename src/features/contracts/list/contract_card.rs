@@ -1,11 +1,10 @@
 use dioxus::prelude::*;
 
 use crate::{
-    domain::{category_for, format_date, format_euro, Contract, ContractStatus},
-    Route,
+    app::Route,
+    components::{Badge, BadgeVariant},
+    domain::{format_date, format_euro, Contract, ContractStatus},
 };
-
-use super::base::{Badge, BadgeVariant};
 
 #[component]
 fn ContractStatusBadge(status: ContractStatus) -> Element {
@@ -21,7 +20,6 @@ fn ContractStatusBadge(status: ContractStatus) -> Element {
 
 #[component]
 pub fn ContractCard(contract: Contract) -> Element {
-    let category = category_for(&contract.category_id);
     let term = contract.current_billing_term();
     let deadline = contract
         .cancellation_rule
@@ -35,7 +33,7 @@ pub fn ContractCard(contract: Contract) -> Element {
             div { class: "ContractCard__top",
                 div { class: "ContractCard__provider",
                     h3 { "{contract.provider_name}" }
-                    Badge { label: category.name, icon: category.icon }
+                    Badge { label: contract.category.name.as_str(), icon: contract.category.icon.as_str() }
                 }
                 div { class: "ContractCard__price",
                     strong { "{term.map(|item| format_euro(item.amount_cents)).unwrap_or_else(|| \"—\".to_string())}" }

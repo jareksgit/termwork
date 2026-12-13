@@ -1,12 +1,11 @@
 use dioxus::prelude::*;
 
-use super::dialog::DialogState;
 use crate::{
-    components::base::{
+    app::Route,
+    components::{
         icons::{FileChartColumnIcon, FileTextIcon, HouseIcon, PlusIcon},
-        Button, ButtonVariant,
+        Button, ButtonVariant, DialogState,
     },
-    Route,
 };
 
 #[component]

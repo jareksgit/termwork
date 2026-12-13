@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::{
-    components::base::{Badge, BadgeVariant},
+    components::{Badge, BadgeVariant},
     domain::{format_date, format_euro, BillingTerm},
 };
 
@@ -33,21 +33,22 @@ pub(crate) fn TimeLine(mut terms: Vec<BillingTerm>) -> Element {
                 ol { class: "TimeLine__list",
                     for term in terms {
                         {
-                            let (class, badge) = match reference_date {
-                                Some(date) if term.valid_from.as_str() > date => (
+                            let (class, badge) = match (term.valid_from.as_deref(), reference_date) {
+                                (Some(from), Some(date)) if from > date => (
                                     "TimeLine__item TimeLine__item--upcoming",
                                     Some((BadgeVariant::Warning, "Geplant")),
                                 ),
-                                Some(date) if term.valid_to.as_deref().is_none_or(|end| end >= date) => (
+                                (Some(_), Some(date)) if term.valid_to.as_deref().is_none_or(|end| end >= date) => (
                                     "TimeLine__item TimeLine__item--current",
                                     Some((BadgeVariant::Success, "Aktuell")),
                                 ),
                                 _ => ("TimeLine__item", None),
                             };
-                            let from = format_date(&term.valid_from);
-                            let period = match term.valid_to.as_deref() {
-                                Some(to) => format!("{from} – {}", format_date(to)),
-                                None => format!("Ab {from} (unbefristet)"),
+                            let period = match (term.valid_from.as_deref(), term.valid_to.as_deref()) {
+                                (Some(from), Some(to)) => format!("{} – {}", format_date(from), format_date(to)),
+                                (Some(from), None) => format!("Ab {} (unbefristet)", format_date(from)),
+                                (None, Some(to)) => format!("Bis {}", format_date(to)),
+                                (None, None) => "Startdatum offen".to_string(),
                             };
                             rsx! {
                                 li { key: "{term.id}", class,

@@ -41,7 +41,9 @@ pub fn Dialog(
                         on_close_animation_end.call(());
                     }
                 },
-                header { class: "Dialog__header",
+                header {
+                    tabindex: "-1",
+                    autofocus: true,
                     div { class: "Dialog__grab",
                         span { class: "Dialog__grabHandle" }
                     }
