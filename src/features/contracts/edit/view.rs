@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use crate::{
     app::Route,
     components::{Button, ButtonVariant, Dialog, ViewHeading},
-    domain::Contract,
+    features::contracts::store::{ContractStore, SaveContractError},
 };
 
 use super::{
@@ -16,16 +16,10 @@ use super::{
 const TITLE_ID: &str = "contract-edit-title";
 
 #[component]
-pub(crate) fn ContractEditView(id: Option<String>) -> Element {
-    let store = use_context::<Signal<Vec<Contract>>>();
-    let contract = id.as_ref().and_then(|id| {
-        store
-            .read()
-            .iter()
-            .find(|contract| &contract.id == id)
-            .cloned()
-    });
-    let mut new_contract_draft = use_context::<Signal<ContractDraft>>();
+pub(crate) fn ContractEditView(id: Option<String>, section: Option<String>) -> Element {
+    let store = use_context::<ContractStore>();
+    let contract = id.as_deref().and_then(|id| store.find(id));
+    let mut new_contract_draft = store.new_contract_draft();
     let mut is_draft_toast_visible = use_context::<Signal<bool>>();
     let existing_draft = use_signal(|| {
         contract
@@ -33,7 +27,12 @@ pub(crate) fn ContractEditView(id: Option<String>) -> Element {
             .map(ContractDraft::from)
             .unwrap_or_default()
     });
-    let step = use_signal(ContractStep::default);
+    let step = use_signal(|| {
+        id.as_ref()
+            .and(section.as_deref())
+            .and_then(ContractStep::from_query)
+            .unwrap_or_default()
+    });
     let mut closing = use_signal(|| false);
     let nav = use_navigator();
 
@@ -129,7 +128,7 @@ fn ContractForm(
     contract_id: Option<String>,
     on_saved: EventHandler<()>,
 ) -> Element {
-    let mut store = use_context::<Signal<Vec<Contract>>>();
+    let store = use_context::<ContractStore>();
     let mut error = use_signal(|| None::<(ContractStep, &'static str)>);
     let mut saved = use_signal(|| false);
     let current_step = step();
@@ -154,34 +153,19 @@ fn ContractForm(
                 if saved() {
                     return;
                 }
-                let mut contracts = store.write();
-                let id = contract_id.clone().unwrap_or_else(|| {
-                    (contracts.len() + 1..)
-                        .map(|number| format!("contract-{number}"))
-                        .find(|id| contracts.iter().all(|contract| contract.id != *id))
-                        .expect("A new contract ID is available")
-                });
-
-                let contract = match draft.read().build(id.clone()) {
-                    Ok(contract) => contract,
-                    Err((invalid_step, message)) => {
+                let result = store.save(contract_id.as_deref(), |id| draft.read().build(id));
+                match result {
+                    Ok(()) => {}
+                    Err(SaveContractError::Invalid((invalid_step, message))) => {
                         step.set(invalid_step);
                         error.set(Some((invalid_step, message)));
                         return;
                     }
-                };
-
-                if contract_id.is_some() {
-                    let Some(existing) = contracts.iter_mut().find(|existing| existing.id == id) else {
+                    Err(SaveContractError::Missing) => {
                         error.set(Some((step(), "Dieser Vertrag ist nicht mehr verfügbar.")));
                         return;
-                    };
-                    *existing = contract;
-                } else {
-                    contracts.push(contract);
+                    }
                 }
-
-                drop(contracts);
                 saved.set(true);
                 on_saved.call(());
             },

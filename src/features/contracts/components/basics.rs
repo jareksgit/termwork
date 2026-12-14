@@ -3,10 +3,10 @@ use dioxus::prelude::*;
 use crate::{
     components::{Badge, BadgeVariant, Input, Radio, SegmentControl, SegmentOption},
     domain::{categories, Basics, Category, Status},
-    features::contracts::edit::{ContractDraft, ContractFormId},
+    features::contracts::edit::{ContractDraft, ContractFormId, ContractStep},
 };
 
-use super::{optional_text, DetailRow};
+use super::{optional_text, ContractSectionHeading, DetailRow};
 
 #[derive(Clone, PartialEq)]
 pub(in crate::features::contracts) struct BasicsDraft {
@@ -58,10 +58,13 @@ pub(in crate::features::contracts) fn status_badge_variant(status: Status) -> Ba
 }
 
 #[component]
-pub(in crate::features::contracts) fn SectionBasics(basics: Basics) -> Element {
+pub(in crate::features::contracts) fn SectionBasics(
+    basics: Basics,
+    contract_id: String,
+) -> Element {
     rsx! {
         section { class: "ContractSection",
-            h2 { "Stammdaten" }
+            ContractSectionHeading { step: ContractStep::Basics, contract_id }
             dl { class: "ContractSection__facts",
                 DetailRow {
                     label: "Anbieter / Vertrag",

@@ -1,4 +1,6 @@
-#[derive(Clone, Copy, PartialEq, Eq)]
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
     Pending,
     Active,
@@ -7,12 +9,7 @@ pub enum Status {
 }
 
 impl Status {
-    pub const ALL: [Self; 4] = [
-        Self::Pending,
-        Self::Active,
-        Self::Cancelled,
-        Self::Ended,
-    ];
+    pub const ALL: [Self; 4] = [Self::Pending, Self::Active, Self::Cancelled, Self::Ended];
 
     pub fn value(self) -> &'static str {
         match self {
@@ -37,7 +34,7 @@ impl Status {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
 pub enum BillingCycle {
     Monthly,
     Quarterly,
@@ -65,7 +62,7 @@ impl BillingCycle {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
 pub enum NoticeUnit {
     Days,
     Months,
@@ -80,7 +77,7 @@ impl NoticeUnit {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
 pub enum ReminderChannel {
     InApp,
     Email,
@@ -97,7 +94,7 @@ impl ReminderChannel {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
 pub enum DocumentType {
     Contract,
     Invoice,
@@ -116,7 +113,7 @@ impl DocumentType {
     }
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct Category {
     pub id: String,
     pub name: String,
@@ -128,7 +125,7 @@ pub struct Category {
     pub is_active: bool,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct CancellationRule {
     pub contract_id: String,
     pub start_date: Option<String>,
@@ -140,7 +137,7 @@ pub struct CancellationRule {
     pub cancellation_deadline_cached: Option<String>,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct BillingSchedule {
     pub id: String,
     pub contract_id: String,
@@ -154,7 +151,7 @@ pub struct BillingSchedule {
     pub payment_method: Option<String>,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct Document {
     pub id: String,
     pub contract_id: String,
@@ -165,7 +162,7 @@ pub struct Document {
     pub uploaded_at: String,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct ReminderRule {
     pub id: String,
     pub contract_id: String,
@@ -175,14 +172,14 @@ pub struct ReminderRule {
     pub last_triggered_at: Option<String>,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct Basics {
     pub provider_name: String,
     pub category: Category,
     pub status: Status,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct TermDeadlines {
     pub start_date: Option<String>,
     pub end_date: Option<String>,
@@ -190,12 +187,12 @@ pub struct TermDeadlines {
     pub cancellation_rule: CancellationRule,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct BillingSchedules {
     pub billing_schedules: Vec<BillingSchedule>,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct Details {
     pub contract_number: Option<String>,
     pub customer_number: Option<String>,
@@ -204,12 +201,12 @@ pub struct Details {
     pub documents: Vec<Document>,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct ReminderRules {
     pub reminder_rules: Vec<ReminderRule>,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct Contract {
     pub id: String,
     pub basics: Basics,
@@ -221,12 +218,14 @@ pub struct Contract {
 
 impl Contract {
     pub fn current_billing_term(&self) -> Option<&BillingSchedule> {
-        self.billing_schedules.billing_schedules
+        self.billing_schedules
+            .billing_schedules
             .iter()
             .filter(|term| term.valid_to.is_none())
             .max_by(|a, b| a.valid_from.cmp(&b.valid_from))
             .or_else(|| {
-                self.billing_schedules.billing_schedules
+                self.billing_schedules
+                    .billing_schedules
                     .iter()
                     .max_by(|a, b| a.valid_from.cmp(&b.valid_from))
             })

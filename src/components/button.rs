@@ -59,8 +59,13 @@ pub(crate) fn Button(
 }
 
 #[component]
-pub(crate) fn ButtonLink(to: Route, variant: ButtonVariant, children: Element) -> Element {
+pub(crate) fn ButtonLink(
+    to: Route,
+    variant: ButtonVariant,
+    #[props(into)] aria_label: Option<String>,
+    children: Element,
+) -> Element {
     rsx! {
-        Link { to, class: variant.class(), {children} }
+        Link { to, class: variant.class(), aria_label, {children} }
     }
 }

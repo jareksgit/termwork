@@ -14,7 +14,8 @@ dx serve
 
 - `src/domain.rs` defines categories, contracts, billing terms, cancellation
   rules, reminders, and documents.
-- `src/data.rs` provides sample contracts for the prototype.
+- `src/features/contracts/store.rs` manages contract state and local persistence.
+- `src/features/contracts/mock.rs` provides sample contracts for mock mode.
 - `src/components/` contains the shared shell and reusable UI components.
 - `src/views/` contains separate dashboard, contract list/detail, create form,
   and analytics pages.

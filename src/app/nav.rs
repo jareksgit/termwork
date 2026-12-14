@@ -48,7 +48,7 @@ pub fn AppNav() -> Element {
                 variant: ButtonVariant::Floating,
                 aria_label: "Vertrag hinzufügen",
                 onclick: move |_| {
-                    nav.push(Route::ContractEdit { id: None });
+                    nav.push(Route::ContractEdit { id: None, section: None });
                 },
                 PlusIcon {}
             }

@@ -3,10 +3,10 @@ use dioxus::prelude::*;
 use crate::{
     components::{Button, ButtonVariant, Select, SelectOption},
     domain::{format_date, ReminderChannel, ReminderRule, ReminderRules},
-    features::contracts::edit::{ContractDraft, ContractFormId},
+    features::contracts::edit::{ContractDraft, ContractFormId, ContractStep},
 };
 
-use super::{new_ids, FormField};
+use super::{new_ids, ContractSectionHeading, FormField};
 
 const CHANNELS: [(ReminderChannel, &str); 3] = [
     (ReminderChannel::InApp, "in_app"),
@@ -106,10 +106,13 @@ impl ReminderRulesDraft {
 }
 
 #[component]
-pub(in crate::features::contracts) fn SectionReminderRules(rules: ReminderRules) -> Element {
+pub(in crate::features::contracts) fn SectionReminderRules(
+    rules: ReminderRules,
+    contract_id: String,
+) -> Element {
     rsx! {
         section { class: "ContractSection",
-            h2 { "Erinnerungen" }
+            ContractSectionHeading { step: ContractStep::ReminderRules, contract_id }
             if rules.reminder_rules.is_empty() {
                 p { "Keine Erinnerungen hinterlegt." }
             } else {

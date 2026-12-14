@@ -4,7 +4,7 @@ use crate::{
     app::Route,
     components::{
         icons::{BellIcon, SettingsIcon},
-        Button, ButtonVariant,
+        Button, ButtonLink, ButtonVariant,
     },
 };
 
@@ -25,7 +25,8 @@ pub fn AppHeader() -> Element {
                     aria_label: "Benachrichtigungen",
                     BellIcon {}
                 }
-                Button {
+                ButtonLink {
+                    to: Route::Settings {},
                     variant: ButtonVariant::Icon,
                     aria_label: "Einstellungen",
                     SettingsIcon {}

@@ -1,13 +1,15 @@
 use dioxus::prelude::*;
 
 use super::{header::AppHeader, nav::AppNav, Route};
-use crate::{components::Toast, features::contracts::edit::ContractDraft};
+use crate::{
+    components::Toast,
+    features::contracts::{edit::ContractDraft, store::ContractStore},
+};
 
 #[component]
 pub fn AppShell() -> Element {
-    let mut new_contract_draft = use_signal(ContractDraft::default);
+    let mut new_contract_draft = use_context::<ContractStore>().new_contract_draft();
     let mut is_draft_toast_visible = use_signal(|| false);
-    use_context_provider(|| new_contract_draft);
     use_context_provider(|| is_draft_toast_visible);
 
     rsx! {

@@ -15,9 +15,32 @@ pub(super) use term_deadlines::{FormTermDeadlines, SectionTermDeadlines, TermDea
 
 use dioxus::prelude::*;
 
-use crate::{components::Input, domain::is_valid_date};
+use crate::{
+    app::Route,
+    components::{icons::EditIcon, ButtonLink, ButtonVariant, Input},
+    domain::is_valid_date,
+};
 
-use super::edit::ContractFormId;
+use super::edit::{ContractFormId, ContractStep};
+
+#[component]
+fn ContractSectionHeading(step: ContractStep, contract_id: String) -> Element {
+    let title = step.label();
+    rsx! {
+        header { class: "ContractSection__heading",
+            h2 { "{title}" }
+            ButtonLink {
+                to: Route::ContractEdit {
+                    id: Some(contract_id),
+                    section: Some(step.query_value().to_string()),
+                },
+                variant: ButtonVariant::Icon,
+                aria_label: "{title} bearbeiten",
+                EditIcon {}
+            }
+        }
+    }
+}
 
 #[component]
 fn DetailRow(label: &'static str, #[props(!optional)] value: Option<String>) -> Element {

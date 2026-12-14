@@ -54,14 +54,16 @@ Done
 - [x]   segment_control -> status -> badges sollen darin verwendet werden
 
 Todo
-- [ ]   
+- [x]   Details mit edit button
+- [x]   Views refactor, so das Dialog in View vorhanden ist
+- [x]   Dialog mit settings
+- [x]   Mock modus ohne zu persistieren wenn neue daten eingeben werden
+- [x]   dioxus-sdk-storage
 
 Later
-- [ ]   dioxus-sdk-storage
 - [ ]   dioxus-i18n
 - [ ]   error states
 - [ ]   green button
-- [ ]   app_modal -> bell und settings
 - [ ]   PageHeading -> search
 - [x]   concept -> app, components, features structure
 - [x]   detail copy für vertragsnummer und kundennummer
@@ -71,3 +73,6 @@ Later
 - [ ]   Sections sauberer auflösen in details
 - [ ]   Dialog mit form andere Farbe?
 - [ ]   Fieldset anders darstellen
+- [ ]   Analytics Seite mit 12-Monats-Kostenvorschau
+- [ ]   Empty data platzhalter
+- [ ]   Preise bis datum leer (oder was anderes) wenn ohne neuerung

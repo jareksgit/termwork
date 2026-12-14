@@ -3,10 +3,10 @@ use dioxus::prelude::*;
 use crate::{
     components::{Badge, BadgeVariant, Button, ButtonVariant, MultiInput, SelectOption},
     domain::{format_date, format_euro, BillingCycle, BillingSchedule, BillingSchedules},
-    features::contracts::edit::{ContractDraft, ContractFormId},
+    features::contracts::edit::{ContractDraft, ContractFormId, ContractStep},
 };
 
-use super::{new_ids, optional_date, optional_text, FormField};
+use super::{new_ids, optional_date, optional_text, ContractSectionHeading, FormField};
 
 const CYCLES: [(BillingCycle, &str); 4] = [
     (BillingCycle::Monthly, "monthly"),
@@ -158,6 +158,7 @@ pub(crate) fn format_amount(cents: u64, currency: &str) -> String {
 #[component]
 pub(in crate::features::contracts) fn SectionBillingSchedules(
     schedules: BillingSchedules,
+    contract_id: String,
 ) -> Element {
     let mut terms = schedules.billing_schedules;
     let today = use_resource(|| async {
@@ -179,7 +180,7 @@ pub(in crate::features::contracts) fn SectionBillingSchedules(
 
     rsx! {
         section { class: "BillingSchedule",
-            h2 { "Kosten & Preisstufen" }
+            ContractSectionHeading { step: ContractStep::BillingSchedules, contract_id }
             if terms.is_empty() {
                 p { "Keine Preisstufen hinterlegt." }
             } else {
@@ -311,7 +312,7 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
 #[cfg(test)]
 mod tests {
     use super::BillingSchedulesDraft;
-    use crate::data::seed_contracts;
+    use crate::features::contracts::mock::seed_contracts;
 
     #[test]
     fn editing_amount_preserves_the_saved_currency() {

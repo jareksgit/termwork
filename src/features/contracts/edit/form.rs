@@ -91,7 +91,7 @@ impl ContractDraft {
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
-pub(super) enum ContractStep {
+pub(in crate::features::contracts) enum ContractStep {
     #[default]
     Basics,
     TermDeadlines,
@@ -109,6 +109,22 @@ impl ContractStep {
         Self::ReminderRules,
     ];
 
+    pub(in crate::features::contracts) fn query_value(self) -> &'static str {
+        match self {
+            Self::Basics => "basics",
+            Self::TermDeadlines => "term-deadlines",
+            Self::BillingSchedules => "billing-schedules",
+            Self::Details => "details",
+            Self::ReminderRules => "reminder-rules",
+        }
+    }
+
+    pub(super) fn from_query(section: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|step| step.query_value() == section)
+    }
+
     pub(super) fn previous(self) -> Option<Self> {
         (self as usize).checked_sub(1).map(|index| Self::ALL[index])
     }
@@ -124,7 +140,7 @@ impl ContractStep {
         self.next()
     }
 
-    pub(super) fn label(self) -> &'static str {
+    pub(in crate::features::contracts) fn label(self) -> &'static str {
         match self {
             Self::Basics => "Stammdaten",
             Self::TermDeadlines => "Laufzeit & Kündigung",
@@ -185,7 +201,7 @@ pub(super) fn ContractFormFooter(
 #[cfg(test)]
 mod tests {
     use super::ContractDraft;
-    use crate::data::seed_contracts;
+    use crate::features::contracts::mock::seed_contracts;
 
     #[test]
     fn saving_an_unchanged_draft_preserves_seed_contracts() {

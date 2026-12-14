@@ -1,0 +1,128 @@
+use dioxus::prelude::*;
+use dioxus_sdk_storage::{LocalStorage, StorageBacking};
+
+use crate::domain::Contract;
+
+use super::{edit::ContractDraft, mock::seed_contracts};
+
+const CONTRACTS_KEY: &str = "termwork.contracts.v1";
+const MOCK_MODE_KEY: &str = "termwork.use-mock-data.v1";
+
+#[derive(Clone, Copy)]
+pub(crate) struct ContractStore {
+    mock_mode: Signal<bool>,
+    saved_contracts: Signal<Vec<Contract>>,
+    mock_contracts: Signal<Vec<Contract>>,
+    saved_draft: Signal<ContractDraft>,
+    mock_draft: Signal<ContractDraft>,
+}
+
+pub(crate) enum SaveContractError<E> {
+    Invalid(E),
+    Missing,
+}
+
+pub(crate) fn use_contract_store_provider() {
+    let mock_mode = use_signal(|| LocalStorage::get(&MOCK_MODE_KEY.to_string()).unwrap_or(false));
+    let saved_contracts = use_signal(|| {
+        if mock_mode() {
+            Vec::new()
+        } else {
+            LocalStorage::get(&CONTRACTS_KEY.to_string()).unwrap_or_default()
+        }
+    });
+    let mock_contracts = use_signal(seed_contracts);
+    let saved_draft = use_signal(ContractDraft::default);
+    let mock_draft = use_signal(ContractDraft::default);
+
+    use_context_provider(|| ContractStore {
+        mock_mode,
+        saved_contracts,
+        mock_contracts,
+        saved_draft,
+        mock_draft,
+    });
+}
+
+impl ContractStore {
+    pub(crate) fn uses_mock_data(self) -> bool {
+        (self.mock_mode)()
+    }
+
+    pub(crate) fn set_mock_data(mut self, enabled: bool) {
+        LocalStorage::set(MOCK_MODE_KEY.to_string(), &enabled);
+        if !enabled {
+            self.saved_contracts
+                .set(LocalStorage::get(&CONTRACTS_KEY.to_string()).unwrap_or_default());
+        }
+        self.mock_mode.set(enabled);
+    }
+
+    pub(crate) fn new_contract_draft(self) -> Signal<ContractDraft> {
+        if self.uses_mock_data() {
+            self.mock_draft
+        } else {
+            self.saved_draft
+        }
+    }
+
+    fn active_contracts(self) -> Signal<Vec<Contract>> {
+        if self.uses_mock_data() {
+            self.mock_contracts
+        } else {
+            self.saved_contracts
+        }
+    }
+
+    pub(crate) fn list(self) -> Vec<Contract> {
+        (self.active_contracts())()
+    }
+
+    pub(crate) fn find(self, id: &str) -> Option<Contract> {
+        self.active_contracts()
+            .read()
+            .iter()
+            .find(|contract| contract.id == id)
+            .cloned()
+    }
+
+    pub(crate) fn save<E>(
+        mut self,
+        id: Option<&str>,
+        build: impl FnOnce(String) -> Result<Contract, E>,
+    ) -> Result<(), SaveContractError<E>> {
+        if self.uses_mock_data() {
+            let mut contracts = self.mock_contracts.read().clone();
+            save_contract(&mut contracts, id, build)?;
+            self.mock_contracts.set(contracts);
+        } else {
+            let key = CONTRACTS_KEY.to_string();
+            let mut contracts = LocalStorage::get(&key).unwrap_or_else(|| (self.saved_contracts)());
+            save_contract(&mut contracts, id, build)?;
+            LocalStorage::set(key, &contracts);
+            self.saved_contracts.set(contracts);
+        }
+        Ok(())
+    }
+}
+
+fn save_contract<E>(
+    contracts: &mut Vec<Contract>,
+    id: Option<&str>,
+    build: impl FnOnce(String) -> Result<Contract, E>,
+) -> Result<(), SaveContractError<E>> {
+    if let Some(id) = id {
+        let existing = contracts
+            .iter_mut()
+            .find(|contract| contract.id == id)
+            .ok_or(SaveContractError::Missing)?;
+        *existing = build(id.to_string()).map_err(SaveContractError::Invalid)?;
+    } else {
+        let id = (contracts.len() + 1..)
+            .map(|number| format!("contract-{number}"))
+            .find(|id| contracts.iter().all(|contract| contract.id != *id))
+            .expect("A new contract ID is available");
+        contracts.push(build(id).map_err(SaveContractError::Invalid)?);
+    }
+    Ok(())
+}

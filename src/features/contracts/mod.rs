@@ -2,6 +2,8 @@ mod components;
 pub(crate) mod detail;
 pub(crate) mod edit;
 pub(crate) mod list;
+mod mock;
+pub(crate) mod store;
 
 use crate::domain::Contract;
 

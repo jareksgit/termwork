@@ -2,8 +2,8 @@ use dioxus::prelude::*;
 
 use crate::{
     app::Route,
-    components::{Button, ButtonLink, ButtonVariant, Dialog, ViewHeading},
-    domain::Contract,
+    components::{Button, ButtonVariant, Dialog, ViewHeading},
+    features::contracts::store::ContractStore,
 };
 
 use super::super::components::{
@@ -15,13 +15,7 @@ const TITLE_ID: &str = "contract-details-title";
 
 #[component]
 pub(crate) fn ContractDetailView(id: String) -> Element {
-    let store = use_context::<Signal<Vec<Contract>>>();
-    let contract = store
-        .read()
-        .iter()
-        .find(|contract| contract.id == id)
-        .cloned();
-    let has_contract = contract.is_some();
+    let contract = use_context::<ContractStore>().find(&id);
     let mut closing = use_signal(|| false);
     let nav = use_navigator();
 
@@ -43,11 +37,11 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
             content: rsx! {
                 if let Some(contract) = contract {
                     div { class: "ContractDetails",
-                        SectionBasics { basics: contract.basics }
-                        SectionTermDeadlines { terms: contract.term_deadlines }
-                        SectionBillingSchedules { schedules: contract.billing_schedules }
-                        SectionDetails { details: contract.details }
-                        SectionReminderRules { rules: contract.reminder_rules }
+                        SectionBasics { basics: contract.basics, contract_id: id.clone() }
+                        SectionTermDeadlines { terms: contract.term_deadlines, contract_id: id.clone() }
+                        SectionBillingSchedules { schedules: contract.billing_schedules, contract_id: id.clone() }
+                        SectionDetails { details: contract.details, contract_id: id.clone() }
+                        SectionReminderRules { rules: contract.reminder_rules, contract_id: id.clone() }
                     }
                 } else {
                     p { "Dieser Vertrag ist nicht mehr verfügbar." }
@@ -59,13 +53,6 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
                         variant: ButtonVariant::Soft,
                         onclick: move |_| closing.set(true),
                         "Schließen"
-                    }
-                    if has_contract {
-                        ButtonLink {
-                            to: Route::ContractEdit { id: Some(id) },
-                            variant: ButtonVariant::Primary,
-                            "Bearbeiten"
-                        }
                     }
                 }
             },

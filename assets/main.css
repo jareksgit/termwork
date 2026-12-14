@@ -1040,6 +1040,22 @@ a {
   font-size: 0.9rem;
 }
 
+.ContractSection__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ContractSection__heading .Button {
+  flex-shrink: 0;
+}
+
+.ContractSection__heading svg {
+  width: 18px;
+  height: 18px;
+}
+
 .ContractSection h3 {
   margin: var(--space-3) 0 0;
   font-size: 0.82rem;
@@ -1609,5 +1625,155 @@ a {
 
   .CreateContract__footer .Button {
     padding-inline: var(--space-2);
+  }
+}
+
+.SettingsView {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.SettingsView__section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.SettingsView__section + .SettingsView__section {
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.SettingsView__sectionHeading {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.SettingsView__sectionHeading h2,
+.SettingsView__sectionHeading p,
+.SettingsView__notice p {
+  margin: 0;
+}
+
+.SettingsView__sectionHeading h2 {
+  font-size: var(--text-md);
+}
+
+.SettingsView__sectionHeading p,
+.SettingsView__field > span,
+.Toggle__copy span,
+.SettingsView__notice p {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.SettingsView__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.SettingsView__field {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.SettingsView__field > span {
+  font-weight: var(--weight-semibold);
+}
+
+.SettingsView__field > .Select {
+  width: 100%;
+}
+
+.Toggle__row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.Toggle__copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.Toggle__copy strong {
+  font-size: var(--text-sm);
+}
+
+.Toggle__button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font: inherit;
+}
+
+.Toggle__button:focus-visible {
+  outline: var(--focus-width) solid var(--color-action);
+  outline-offset: var(--focus-offset);
+}
+
+.Toggle__button--enabled {
+  border-color: var(--color-action);
+  color: var(--color-text);
+}
+
+.Toggle__track {
+  position: relative;
+  width: 2rem;
+  height: 1.15rem;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.Toggle__button--enabled .Toggle__track {
+  background: var(--color-action);
+}
+
+.Toggle__thumb {
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.Toggle__button--enabled .Toggle__thumb {
+  transform: translateX(0.85rem);
+}
+
+.Toggle__state {
+  min-width: 1.5rem;
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.SettingsView__notice {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+@media (max-width: 420px) {
+  .SettingsView__grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

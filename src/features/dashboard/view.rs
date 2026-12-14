@@ -4,14 +4,14 @@ use crate::{
     app::Route,
     components::ViewHeading,
     domain::{format_date, format_euro, Contract, Status},
-    features::contracts::{list::ContractCard, monthly_euro_cents},
+    features::contracts::{list::ContractCard, monthly_euro_cents, store::ContractStore},
 };
 
 use super::metric_card::MetricCard;
 
 #[component]
 pub(crate) fn DashboardView() -> Element {
-    let contracts = use_context::<Signal<Vec<Contract>>>()();
+    let contracts = use_context::<ContractStore>().list();
     let active: Vec<Contract> = contracts
         .iter()
         .filter(|contract| contract.basics.status == Status::Active)

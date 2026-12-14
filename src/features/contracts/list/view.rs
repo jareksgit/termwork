@@ -3,13 +3,14 @@ use dioxus::prelude::*;
 use crate::{
     components::{Button, ButtonVariant, Input, ViewHeading},
     domain::{categories, Contract},
+    features::contracts::store::ContractStore,
 };
 
 use super::ContractCard;
 
 #[component]
 pub(crate) fn ContractsListView() -> Element {
-    let all_contracts = use_context::<Signal<Vec<Contract>>>()();
+    let all_contracts = use_context::<ContractStore>().list();
     let mut query = use_signal(String::new);
     let mut selected_category = use_signal(|| "all".to_string());
     let categories = categories();

@@ -6,10 +6,10 @@ use crate::{
         Button, ButtonVariant, Select, SelectOption, Textarea,
     },
     domain::{format_date, Details, Document, DocumentType},
-    features::contracts::edit::{ContractDraft, ContractFormId},
+    features::contracts::edit::{ContractDraft, ContractFormId, ContractStep},
 };
 
-use super::{new_ids, optional_text, DetailRow, FormField};
+use super::{new_ids, optional_text, ContractSectionHeading, DetailRow, FormField};
 
 const DOCUMENT_TYPES: [(DocumentType, &str); 4] = [
     (DocumentType::Contract, "contract"),
@@ -75,10 +75,13 @@ impl DetailsDraft {
 }
 
 #[component]
-pub(in crate::features::contracts) fn SectionDetails(details: Details) -> Element {
+pub(in crate::features::contracts) fn SectionDetails(
+    details: Details,
+    contract_id: String,
+) -> Element {
     rsx! {
         section { class: "ContractSection",
-            h2 { "Vertragsdetails" }
+            ContractSectionHeading { step: ContractStep::Details, contract_id }
             dl { class: "ContractSection__facts",
                 CopyDetailRow { label: "Vertragsnummer", value: details.contract_number }
                 CopyDetailRow { label: "Kundennummer", value: details.customer_number }

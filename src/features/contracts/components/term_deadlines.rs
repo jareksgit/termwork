@@ -3,10 +3,10 @@ use dioxus::prelude::*;
 use crate::{
     components::{MultiInput, Select, SelectOption},
     domain::{cancellation_deadline, format_date, CancellationRule, NoticeUnit, TermDeadlines},
-    features::contracts::edit::{ContractDraft, ContractFormId},
+    features::contracts::edit::{ContractDraft, ContractFormId, ContractStep},
 };
 
-use super::{optional_date, optional_text, DetailRow, FormField};
+use super::{optional_date, optional_text, ContractSectionHeading, DetailRow, FormField};
 
 const DEFAULT_REFERENCE: &str = "zum Ende der Mindestlaufzeit";
 const NOTICE_REFERENCES: [&str; 3] = [
@@ -175,12 +175,15 @@ fn months(value: &str, message: &'static str) -> Result<Option<u16>, &'static st
 }
 
 #[component]
-pub(in crate::features::contracts) fn SectionTermDeadlines(terms: TermDeadlines) -> Element {
+pub(in crate::features::contracts) fn SectionTermDeadlines(
+    terms: TermDeadlines,
+    contract_id: String,
+) -> Element {
     let rule = terms.cancellation_rule;
 
     rsx! {
         section { class: "ContractSection",
-            h2 { "Laufzeit & Kündigung" }
+            ContractSectionHeading { step: ContractStep::TermDeadlines, contract_id }
             dl { class: "ContractSection__facts",
                 DetailRow { label: "Vertragsbeginn", value: terms.start_date.as_deref().map(format_date) }
                 DetailRow { label: "Vertragsende", value: terms.end_date.as_deref().map(format_date) }

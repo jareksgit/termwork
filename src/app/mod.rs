@@ -8,7 +8,7 @@ pub(crate) use shell::AppShell;
 
 use dioxus::prelude::*;
 
-use crate::data::seed_contracts;
+use crate::features::contracts::store::use_contract_store_provider;
 
 const FAVICON: Asset = asset!("/assets/favicon.ico");
 const TOKENS_CSS: Asset = asset!("/assets/token.css");
@@ -16,7 +16,7 @@ const APP_CSS: Asset = asset!("/assets/main.css");
 
 #[component]
 pub(crate) fn App() -> Element {
-    use_context_provider(|| Signal::new(seed_contracts()));
+    use_contract_store_provider();
 
     rsx! {
         document::Link { rel: "icon", href: FAVICON }

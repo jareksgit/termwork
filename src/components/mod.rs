@@ -9,6 +9,7 @@ mod segment_control;
 mod select;
 mod textarea;
 mod toast;
+mod toggle;
 mod view_heading;
 
 pub(crate) use badge::{Badge, BadgeVariant};
@@ -21,4 +22,5 @@ pub(crate) use segment_control::{SegmentControl, SegmentOption};
 pub(crate) use select::{Select, SelectOption};
 pub(crate) use textarea::Textarea;
 pub(crate) use toast::Toast;
+pub(crate) use toggle::Toggle;
 pub(crate) use view_heading::ViewHeading;

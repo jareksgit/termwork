@@ -3,12 +3,13 @@ use dioxus::prelude::*;
 use crate::{
     components::ViewHeading,
     domain::{categories, format_euro, Contract, Status},
+    features::contracts::store::ContractStore,
     features::contracts::{format_amount, monthly_euro_cents},
 };
 
 #[component]
 pub(crate) fn AnalyticsView() -> Element {
-    let contracts = use_context::<Signal<Vec<Contract>>>()();
+    let contracts = use_context::<ContractStore>().list();
     let active: Vec<&Contract> = contracts
         .iter()
         .filter(|contract| contract.basics.status == Status::Active)
