@@ -16,3 +16,7 @@ default = ["web"]
 web = ["dioxus/web"]
 desktop = ["dioxus/desktop"]
 mobile = ["dioxus/mobile"]
+
+[patch.crates-io]
+# iOS 27 scene lifecycle backport from Dioxus PR #5893.
+dioxus-desktop = { path = "vendor/dioxus-desktop" }
