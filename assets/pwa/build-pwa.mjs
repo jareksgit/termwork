@@ -10,6 +10,10 @@ const output = join(target, "termwork-pwa");
 const cargoTarget = join(output, "build");
 const source = fileURLToPath(new URL("./", import.meta.url));
 const registrationMarker = "<!-- termwork-pwa-registration -->";
+const basePath = (process.env.TERMWORK_BASE_PATH ?? "").replace(/\/$/, "");
+if (!/^(\/[\w.-]+)*$/.test(basePath) || basePath.split("/").some(part => part === "." || part === "..")) {
+    throw new Error("TERMWORK_BASE_PATH must be a URL path such as /termwork.");
+}
 const args = process.argv.slice(2);
 if (args.some(arg => arg !== "--offline")) {
     throw new Error("Usage: node assets/pwa/build-pwa.mjs [--offline]");
@@ -23,8 +27,9 @@ try {
         recursive: true,
         force: true,
     });
+    const baseArgs = basePath ? ["--base-path", basePath.slice(1)] : [];
     const build = spawnSync("dx", [
-        "bundle", "--platform", "web", "--release", "--locked", "--out-dir", staging, ...args,
+        "bundle", "--platform", "web", "--release", "--locked", "--out-dir", staging, ...baseArgs, ...args,
     ], { cwd: root, env: { ...process.env, CARGO_TARGET_DIR: cargoTarget }, stdio: "inherit" });
     if (build.error) throw build.error;
     if (build.status !== 0) throw new Error(`Dioxus bundle failed (${build.status ?? build.signal}).`);
@@ -35,11 +40,22 @@ try {
     if (!index.includes(registrationMarker)) {
         throw new Error("Missing PWA registration marker in the Dioxus index.html.");
     }
-    await writeFile(indexPath, index.replace(
-        registrationMarker,
-        '<script src="/register-pwa.js" defer></script>',
-    ));
+    const html = index
+        .replace(/href="\/(assets\/favicon\.ico|manifest\.webmanifest|icons\/apple-touch-icon\.png)"/g,
+            (_, path) => `href="${basePath}/${path}"`)
+        .replace(registrationMarker, `<script src="${basePath}/register-pwa.js" defer></script>`);
+    await writeFile(indexPath, html);
     await copyFile(join(source, "register.js"), join(publicDir, "register-pwa.js"));
+
+    if (basePath) {
+        const manifestPath = join(publicDir, "manifest.webmanifest");
+        const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+        const startUrl = basePath + "/";
+        manifest.id = startUrl;
+        manifest.start_url = startUrl;
+        manifest.scope = startUrl;
+        await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+    }
 
     const files = await readdir(publicDir, { recursive: true, withFileTypes: true });
     const paths = files

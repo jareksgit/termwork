@@ -23,9 +23,11 @@ dx build --platform web --release --locked
 node assets/pwa/build-pwa.mjs
 ```
 
-Deploy `target/termwork-pwa/public/` as a single release at the root of an
-HTTPS site. Serve existing files directly and use `index.html` as the fallback
-for application routes. Configure `sw.js` to revalidate on each request
+Deploy `target/termwork-pwa/public/` as a single release on an HTTPS site.
+The build defaults to the domain root. For a subpath, set
+`TERMWORK_BASE_PATH=/termwork` before building. The GitHub Pages workflow
+sets this from the Pages configuration. Serve existing files directly and use
+`index.html` as the fallback for application routes. Configure `sw.js` to revalidate on each request
 (`Cache-Control: no-cache`).
 
 Open the deployed app online once to prepare offline access. Each new service

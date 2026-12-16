@@ -25,14 +25,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "22"
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         id: pages
-
-      - name: Check Pages URL
-        if: steps.pages.outputs.base_path != '' && steps.pages.outputs.base_path != '/'
-        run: |
-          echo "::error::This Termwork build needs a GitHub Pages site at the domain root. Configure a custom domain or use a user site."
-          exit 1
 
       - name: Install build tools
         run: |
@@ -40,6 +34,8 @@ jobs:
           cargo install dioxus-cli --version 0.7.10 --locked
 
       - name: Build PWA
+        env:
+          TERMWORK_BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: |
           node assets/pwa/build-pwa.mjs
           cp target/termwork-pwa/public/index.html target/termwork-pwa/public/404.html
