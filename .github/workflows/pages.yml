@@ -26,6 +26,13 @@ jobs:
         with:
           node-version: "22"
       - uses: actions/configure-pages@v5
+        id: pages
+
+      - name: Check Pages URL
+        if: steps.pages.outputs.base_path != '' && steps.pages.outputs.base_path != '/'
+        run: |
+          echo "::error::This Termwork build needs a GitHub Pages site at the domain root. Configure a custom domain or use a user site."
+          exit 1
 
       - name: Install build tools
         run: |
