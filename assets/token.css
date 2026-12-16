@@ -2,7 +2,6 @@
   color-scheme: light dark;
 
   /* Flächen und Text */
-  --color-stage: light-dark(#e8e8e4, #10110f);
   --color-canvas: light-dark(#f5f5f2, #191a18);
   --color-surface: light-dark(#ffffff, #222320);
   --color-surface-subtle: light-dark(#efefeb, #2c2d29);
@@ -83,7 +82,6 @@
   --shadow-md: 0 8px 24px light-dark(rgb(20 20 17 / 13%), rgb(0 0 0 / 40%));
   --shadow-card: 0 2px 12px light-dark(rgb(20 20 17 / 4%), rgb(0 0 0 / 14%));
   --shadow-float: 0 12px 32px light-dark(rgb(20 20 17 / 10%), rgb(0 0 0 / 35%));
-  --shadow-device: 0 24px 70px light-dark(rgb(20 20 17 / 16%), rgb(0 0 0 / 45%));
   --shadow-sheet: 0 -12px 35px light-dark(rgb(17 17 17 / 16%), rgb(0 0 0 / 45%));
   --layer-sticky: 10;
   --layer-overlay: 25;
@@ -104,7 +102,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
 
-  background: var(--color-stage);
+  background: var(--color-canvas);
   color: var(--color-text);
   font: var(--weight-regular) var(--text-md) / var(--leading-normal) var(--font-sans);
 }

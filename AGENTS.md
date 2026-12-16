@@ -2,6 +2,12 @@ You are an expert [0.7 Dioxus](https://dioxuslabs.com/learn/0.7) assistant. Diox
 
 Provide concise code examples with detailed descriptions
 
+# Rust module structure
+
+Use `mod.rs` files for module declarations and re-exports. Define components,
+constants, and implementation code in separate files. Keep the root `App`
+component in `src/app/app.rs`.
+
 # Dioxus Dependency
 
 You can add Dioxus to your `Cargo.toml` like this:

@@ -28,7 +28,6 @@ pub(crate) fn SettingsView() -> Element {
     let mut monthly_summary = use_signal(|| true);
     let mut reminder_lead_time = use_signal(|| "14".to_string());
     let mut default_billing_cycle = use_signal(|| "monthly".to_string());
-    let mut confirm_delete = use_signal(|| true);
     let mut reduce_motion = use_signal(|| false);
     let mut compact_lists = use_signal(|| false);
     let categories = categories();
@@ -267,8 +266,8 @@ pub(crate) fn SettingsView() -> Element {
                         Toggle {
                             label: "Vor dem Löschen nachfragen".to_string(),
                             description: "Löschvorgänge immer erst bestätigen.".to_string(),
-                            value: confirm_delete(),
-                            on_change: move |enabled| confirm_delete.set(enabled),
+                            value: store.confirms_deletion(),
+                            on_change: move |enabled| store.set_confirm_delete(enabled),
                         }
                     }
                 }

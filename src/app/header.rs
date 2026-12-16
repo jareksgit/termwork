@@ -13,7 +13,11 @@ pub fn AppHeader() -> Element {
     rsx! {
         header { class: "AppHeader",
             Link { to: Route::Home {}, class: "AppHeader__brand",
-                div { class: "AppHeader__mark", "t" }
+                img {
+                    class: "AppHeader__mark",
+                    src: asset!("/assets/icons/fristen-icon.svg"),
+                    alt: "",
+                }
                 div { class: "AppHeader__brandCopy",
                     strong { "termwork" }
                     span { "Verträge im Blick" }

@@ -6,6 +6,7 @@ use crate::app::Route;
 pub(crate) enum ButtonVariant {
     Primary,
     Soft,
+    DangerText,
     Icon,
     Floating,
     Filter,
@@ -19,6 +20,7 @@ impl ButtonVariant {
         match self {
             Self::Primary => "Button Button--primary",
             Self::Soft => "Button Button--soft",
+            Self::DangerText => "Button Button--danger-text",
             Self::Icon => "Button Button--icon",
             Self::Floating => "Button Button--floating",
             Self::Filter => "Button Button--filter",

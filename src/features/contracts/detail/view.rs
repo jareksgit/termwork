@@ -15,15 +15,25 @@ const TITLE_ID: &str = "contract-details-title";
 
 #[component]
 pub(crate) fn ContractDetailView(id: String) -> Element {
-    let contract = use_context::<ContractStore>().find(&id);
+    let store = use_context::<ContractStore>();
+    let contract = store.find(&id);
+    let has_contract = contract.is_some();
     let mut closing = use_signal(|| false);
+    let mut confirming_delete = use_signal(|| false);
     let nav = use_navigator();
+    let dismiss = use_callback(move |()| {
+        if confirming_delete() {
+            confirming_delete.set(false);
+        } else {
+            closing.set(true);
+        }
+    });
 
     rsx! {
         Dialog {
             title_id: TITLE_ID,
             is_closing: closing(),
-            on_dismiss: move |_| closing.set(true),
+            on_dismiss: dismiss,
             on_close_animation_end: move |_| {
                 nav.replace(Route::Contracts {});
             },
@@ -48,11 +58,33 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
                 }
             },
             footer: rsx! {
-                div { class: "Dialog__actions",
+                if confirming_delete() && has_contract {
+                    p { class: "ContractDetails__deletePrompt", role: "alert",
+                        "Möchtest du diesen Vertrag endgültig löschen?"
+                    }
+                }
+                div { class: "Dialog__actions ContractDetails__actions",
+                    if has_contract {
+                        Button {
+                            variant: ButtonVariant::DangerText,
+                            onclick: move |_| {
+                                if closing() {
+                                    return;
+                                }
+                                if store.confirms_deletion() && !confirming_delete() {
+                                    confirming_delete.set(true);
+                                } else {
+                                    store.delete(&id);
+                                    nav.replace(Route::Contracts {});
+                                }
+                            },
+                            if confirming_delete() { "Endgültig löschen" } else { "Vertrag löschen" }
+                        }
+                    }
                     Button {
                         variant: ButtonVariant::Soft,
-                        onclick: move |_| closing.set(true),
-                        "Schließen"
+                        onclick: move |_| dismiss.call(()),
+                        if confirming_delete() { "Abbrechen" } else { "Schließen" }
                     }
                 }
             },

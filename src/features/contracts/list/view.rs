@@ -41,48 +41,48 @@ pub(crate) fn ContractsListView() -> Element {
         div { class: "ContractsListView",
             ViewHeading {
                 title: "Verträge".to_string(),
-                subtitle: "{filtered.len()} von {all_contracts.len()} Verträgen"
+                subtitle: "{filtered.len()} von {all_contracts.len()} Verträgen",
             }
             label { class: "ContractsListView__search",
-            span { aria_hidden: "true", "⌕" }
-            Input {
-                r#type: "search",
-                aria_label: "Anbieter oder Vertragsnummer suchen",
-                placeholder: "Anbieter oder Vertragsnummer suchen",
-                value: query(),
-                on_value_change: move |value| query.set(value)
+                span { aria_hidden: "true", "⌕" }
+                Input {
+                    r#type: "search",
+                    aria_label: "Anbieter oder Vertragsnummer suchen",
+                    placeholder: "Anbieter oder Vertragsnummer suchen",
+                    value: query(),
+                    on_value_change: move |value| query.set(value),
+                }
             }
-        }
-        div { class: "ContractsListView__categoryFilters",
-            Button {
-                variant: ButtonVariant::Filter,
-                aria_pressed: selected_category() == "all",
-                onclick: move |_| selected_category.set("all".to_string()),
-                "Alle"
-            }
-            for category in categories.iter() {
+            div { class: "ContractsListView__categoryFilters",
                 Button {
                     variant: ButtonVariant::Filter,
-                    aria_pressed: selected_category() == category.id,
-                    onclick: {
-                        let id = category.id.clone();
-                        move |_| selected_category.set(id.clone())
-                    },
-                    "{category.icon} {category.name}"
+                    aria_pressed: selected_category() == "all",
+                    onclick: move |_| selected_category.set("all".to_string()),
+                    "Alle"
+                }
+                for category in categories.iter() {
+                    Button {
+                        variant: ButtonVariant::Filter,
+                        aria_pressed: selected_category() == category.id,
+                        onclick: {
+                            let id = category.id.clone();
+                            move |_| selected_category.set(id.clone())
+                        },
+                        "{category.icon} {category.name}"
                     }
                 }
             }
-        }
-        if filtered.is_empty() {
-            div { class: "ContractsListView__empty",
-                span { class: "ContractsListView__emptyIcon", "⌕" }
-                strong { "Keine Verträge gefunden" }
-                span { "Passe deine Suche oder Kategorie an." }
-            }
-        } else {
-            div { class: "ContractsListView__contractList",
-                for contract in filtered {
-                    ContractCard { contract }
+            if filtered.is_empty() {
+                div { class: "ContractsListView__empty",
+                    span { class: "ContractsListView__emptyIcon", "⌕" }
+                    strong { "Keine Verträge gefunden" }
+                    span { "Passe deine Suche oder Kategorie an." }
+                }
+            } else {
+                div { class: "ContractsListView__contractList",
+                    for contract in filtered {
+                        ContractCard { contract }
+                    }
                 }
             }
         }

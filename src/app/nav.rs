@@ -21,7 +21,7 @@ pub fn AppNav() -> Element {
 
     rsx! {
         div { class: "AppNav",
-            nav { class: "AppNav__pill", "aria-label": "Hauptnavigation",
+            nav { class: "AppNav__links", "aria-label": "Hauptnavigation",
                 Link {
                     to: Route::Home {},
                     class: if home_active { "AppNav__link AppNav__link--active" } else { "AppNav__link" },
@@ -51,6 +51,7 @@ pub fn AppNav() -> Element {
                     nav.push(Route::ContractEdit { id: None, section: None });
                 },
                 PlusIcon {}
+                span { class: "AppNav__addLabel", "Vertrag hinzufügen" }
             }
         }
     }

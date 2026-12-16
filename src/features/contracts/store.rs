@@ -7,10 +7,12 @@ use super::{edit::ContractDraft, mock::seed_contracts};
 
 const CONTRACTS_KEY: &str = "termwork.contracts.v1";
 const MOCK_MODE_KEY: &str = "termwork.use-mock-data.v1";
+const CONFIRM_DELETE_KEY: &str = "termwork.confirm-delete.v1";
 
 #[derive(Clone, Copy)]
 pub(crate) struct ContractStore {
     mock_mode: Signal<bool>,
+    confirm_delete: Signal<bool>,
     saved_contracts: Signal<Vec<Contract>>,
     mock_contracts: Signal<Vec<Contract>>,
     saved_draft: Signal<ContractDraft>,
@@ -24,6 +26,8 @@ pub(crate) enum SaveContractError<E> {
 
 pub(crate) fn use_contract_store_provider() {
     let mock_mode = use_signal(|| LocalStorage::get(&MOCK_MODE_KEY.to_string()).unwrap_or(false));
+    let confirm_delete =
+        use_signal(|| LocalStorage::get(&CONFIRM_DELETE_KEY.to_string()).unwrap_or(true));
     let saved_contracts = use_signal(|| {
         if mock_mode() {
             Vec::new()
@@ -37,6 +41,7 @@ pub(crate) fn use_contract_store_provider() {
 
     use_context_provider(|| ContractStore {
         mock_mode,
+        confirm_delete,
         saved_contracts,
         mock_contracts,
         saved_draft,
@@ -56,6 +61,15 @@ impl ContractStore {
                 .set(LocalStorage::get(&CONTRACTS_KEY.to_string()).unwrap_or_default());
         }
         self.mock_mode.set(enabled);
+    }
+
+    pub(crate) fn confirms_deletion(self) -> bool {
+        (self.confirm_delete)()
+    }
+
+    pub(crate) fn set_confirm_delete(mut self, enabled: bool) {
+        LocalStorage::set(CONFIRM_DELETE_KEY.to_string(), &enabled);
+        self.confirm_delete.set(enabled);
     }
 
     pub(crate) fn new_contract_draft(self) -> Signal<ContractDraft> {
@@ -84,6 +98,20 @@ impl ContractStore {
             .iter()
             .find(|contract| contract.id == id)
             .cloned()
+    }
+
+    pub(crate) fn delete(mut self, id: &str) {
+        if self.uses_mock_data() {
+            self.mock_contracts
+                .write()
+                .retain(|contract| contract.id != id);
+        } else {
+            let key = CONTRACTS_KEY.to_string();
+            let mut contracts = LocalStorage::get(&key).unwrap_or_else(|| (self.saved_contracts)());
+            contracts.retain(|contract| contract.id != id);
+            LocalStorage::set(key, &contracts);
+            self.saved_contracts.set(contracts);
+        }
     }
 
     pub(crate) fn save<E>(

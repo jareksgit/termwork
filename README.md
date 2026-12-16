@@ -10,6 +10,30 @@ contract details, and cost analysis are separate router pages.
 dx serve
 ```
 
+## Build the PWA
+
+The original SVG is in `assets/icons/`. Dioxus copies the manifest and PNG
+icons from `assets/pwa/public/` into the web bundle. The service worker, its
+registration script, and the PWA build script are in `assets/pwa/`.
+
+With Dioxus CLI 0.7 and Node.js 22, run:
+
+```bash
+dx build --platform web --release --locked
+node assets/pwa/build-pwa.mjs
+```
+
+Deploy `target/termwork-pwa/public/` as a single release at the root of an
+HTTPS site. Serve existing files directly and use `index.html` as the fallback
+for application routes. Configure `sw.js` to revalidate on each request
+(`Cache-Control: no-cache`).
+
+Open the deployed app online once to prepare offline access. Each new service
+worker caches and verifies its entire release before it can activate. Close
+all open Termwork tabs and installed app windows, then reopen Termwork to use
+the update. The service worker caches application files. Contract data stays
+in the app's local storage.
+
 ## Structure
 
 - `src/domain.rs` defines categories, contracts, billing terms, cancellation
