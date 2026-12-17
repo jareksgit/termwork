@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use super::{header::AppHeader, nav::AppNav, Route};
+use super::{header::AppHeader, nav::AppNav, AppContext, Route};
 use crate::{
     components::Toast,
     features::contracts::{edit::ContractDraft, store::ContractStore},
@@ -8,12 +8,14 @@ use crate::{
 
 #[component]
 pub fn AppShell() -> Element {
+    let app_context = use_context::<AppContext>();
     let mut new_contract_draft = use_context::<ContractStore>().new_contract_draft();
     let mut is_draft_toast_visible = use_signal(|| false);
     use_context_provider(|| is_draft_toast_visible);
 
     rsx! {
         div { class: "AppShell",
+            "data-ui-theme": app_context.color_scheme().as_str(),
             AppHeader {}
             AppNav {}
             main { class: "AppShell__main", Outlet::<Route> {} }

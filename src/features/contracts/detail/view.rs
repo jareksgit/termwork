@@ -23,6 +23,7 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
     let provider = contract
         .as_ref()
         .map(|contract| contract.basics.provider_name.clone());
+    let has_contract = contract.is_some();
     let mut closing = use_signal(|| false);
     let mut confirming_delete = use_signal(|| false);
     let nav = use_navigator();
@@ -66,29 +67,29 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
                                 SectionBillingSchedules { schedules: contract.billing_schedules, contract_id: id.clone() }
                                 SectionDetails { details: contract.details, contract_id: id.clone() }
                                 SectionReminderRules { rules: contract.reminder_rules, contract_id: id.clone(), event: dates.upcoming(today), today }
-                                Button {
-                                    variant: ButtonVariant::IconText(ButtonIcon::Trash),
-                                    onclick: move |_| {
-                                        if closing() || confirming_delete() {
-                                            return;
-                                        }
-                                        if store.confirms_deletion() {
-                                            confirming_delete.set(true);
-                                        } else {
-                                            delete.call(());
-                                        }
-                                    },
-                                    "Vertrag löschen"
-                                }
                             }
                         }
                     }
                 } else {
                     p { "Dieser Vertrag ist nicht mehr verfügbar." }
                 }
-            },
-            footer: rsx! {
-                div { class: "Dialog__actions",
+                div { class: if has_contract { "Dialog__actions" } else { "Dialog__actions Dialog__actions--end" },
+                    if has_contract {
+                        Button {
+                            variant: ButtonVariant::IconText(ButtonIcon::Trash),
+                            onclick: move |_| {
+                                if closing() || confirming_delete() {
+                                    return;
+                                }
+                                if store.confirms_deletion() {
+                                    confirming_delete.set(true);
+                                } else {
+                                    delete.call(());
+                                }
+                            },
+                            "Vertrag löschen"
+                        }
+                    }
                     Button {
                         variant: ButtonVariant::Soft,
                         onclick: move |_| dismiss.call(()),

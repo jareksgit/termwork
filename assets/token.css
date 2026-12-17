@@ -16,8 +16,11 @@
   --color-sheet-grab: light-dark(#92938b, #73746c);
   --color-scrim: light-dark(rgb(15 16 13 / 45%), rgb(0 0 0 / 65%));
   --background-overlay:
-    radial-gradient(transparent 70%, rgba(0, 0, 0, 0.8)) 0 0 / 4px 4px repeat,
-    linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)) 0 0 / 100% 100% no-repeat;
+    radial-gradient(transparent 70%, light-dark(rgb(0 0 0 / 80%), rgb(255 255 255 / 80%))) 0 0 / 4px 4px repeat,
+    linear-gradient(light-dark(rgb(255 255 255 / 40%), rgb(0 0 0 / 40%)), light-dark(rgb(255 255 255 / 40%), rgb(0 0 0 / 40%))) 0 0 / 100% 100% no-repeat;
+  --background-info:
+    radial-gradient(transparent 70%, light-dark(rgb(255 255 255 / 80%), rgb(0 0 0 / 80%))) 0 0 / 4px 4px repeat,
+    linear-gradient(light-dark(rgb(0 0 0 / 40%), rgb(255 255 255 / 40%)), light-dark(rgb(0 0 0 / 40%), rgb(255 255 255 / 40%))) 0 0 / 100% 100% no-repeat;
   --color-fixed-dark: #10110f;
   --color-fixed-light: #ffffff;
 
@@ -111,10 +114,12 @@
   font: var(--weight-regular) var(--text-md) / var(--leading-normal) var(--font-sans);
 }
 
+:root:has(.AppShell[data-ui-theme="light"]),
 .AppShell[data-ui-theme="light"] {
   color-scheme: light;
 }
 
+:root:has(.AppShell[data-ui-theme="dark"]),
 .AppShell[data-ui-theme="dark"] {
   color-scheme: dark;
 }

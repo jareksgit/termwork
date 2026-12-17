@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::{
-    app::Route,
+    app::{AppContext, ColorScheme, Route},
     components::{
         Button, ButtonVariant, Dialog, SegmentControl, SegmentOption, Select, SelectOption, Toggle,
         ViewHeading,
@@ -14,10 +14,10 @@ const TITLE_ID: &str = "settings-dialog-title";
 
 #[component]
 pub(crate) fn SettingsView() -> Element {
+    let app_context = use_context::<AppContext>();
     let store = use_context::<ContractStore>();
     let mut is_draft_toast_visible = use_context::<Signal<bool>>();
     let mut closing = use_signal(|| false);
-    let mut theme = use_signal(|| "system".to_string());
     let mut accent = use_signal(|| "forest".to_string());
     let mut language = use_signal(|| "de".to_string());
     let mut currency = use_signal(|| "EUR".to_string());
@@ -69,13 +69,17 @@ pub(crate) fn SettingsView() -> Element {
                         SegmentControl {
                             id: "settings-theme",
                             label: "Farbschema",
-                            value: theme(),
+                            value: app_context.color_scheme().as_str(),
                             options: vec![
-                                SegmentOption { value: "system".to_string(), label: rsx! { "System" } },
-                                SegmentOption { value: "light".to_string(), label: rsx! { "Hell" } },
-                                SegmentOption { value: "dark".to_string(), label: rsx! { "Dunkel" } },
+                                SegmentOption { value: ColorScheme::System.as_str().to_string(), label: rsx! { "System" } },
+                                SegmentOption { value: ColorScheme::Light.as_str().to_string(), label: rsx! { "Hell" } },
+                                SegmentOption { value: ColorScheme::Dark.as_str().to_string(), label: rsx! { "Dunkel" } },
                             ],
-                            on_value_change: move |value| theme.set(value),
+                            on_value_change: move |value: String| {
+                                if let Some(color_scheme) = ColorScheme::from_value(&value) {
+                                    app_context.set_color_scheme(color_scheme);
+                                }
+                            },
                         }
                         div { class: "SettingsView__grid",
                             label { class: "SettingsView__field",
@@ -271,13 +275,11 @@ pub(crate) fn SettingsView() -> Element {
                         }
                     }
                 }
-            },
-            footer: rsx! {
-                div { class: "Dialog__actions",
+                div { class: "Dialog__actions Dialog__actions--end",
                     Button {
-                        variant: ButtonVariant::Primary,
+                        variant: ButtonVariant::Soft,
                         onclick: move |_| closing.set(true),
-                        "Fertig"
+                        "Schließen"
                     }
                 }
             },

@@ -150,7 +150,7 @@ impl ContractStep {
         match self {
             Self::Basics => "Stammdaten",
             Self::TermDeadlines => "Laufzeit & Kündigung",
-            Self::BillingSchedules => "Kosten & Preisstufen",
+            Self::BillingSchedules => "Kosten",
             Self::Details => "Vertragsdetails",
             Self::ReminderRules => "Erinnerungen",
         }
@@ -158,7 +158,7 @@ impl ContractStep {
 }
 
 #[component]
-pub(super) fn ContractFormFooter(
+pub(super) fn ContractFormActions(
     form_id: ContractFormId,
     draft: Signal<ContractDraft>,
     mut step: Signal<ContractStep>,
@@ -171,7 +171,7 @@ pub(super) fn ContractFormFooter(
     };
 
     rsx! {
-        div { class: "CreateContract__footer",
+        div { class: if current_step == ContractStep::Basics { "Dialog__actions CreateContract__actions--basics" } else { "Dialog__actions" },
             if let Some(previous) = current_step.previous() {
                 Button {
                     variant: ButtonVariant::Soft,
@@ -185,19 +185,11 @@ pub(super) fn ContractFormFooter(
                     "Abbrechen"
                 }
             }
-            div { class: "CreateContract__footerActions",
-                if let Some(next) = next_step {
-                    Button {
-                        variant: ButtonVariant::Soft,
-                        onclick: move |_| step.set(next),
-                        "Weiter"
-                    }
-                }
+            if let Some(next) = next_step {
                 Button {
-                    variant: ButtonVariant::Primary,
-                    submit: true,
-                    form: form_id.form(),
-                    "Vertrag speichern"
+                    variant: ButtonVariant::Soft,
+                    onclick: move |_| step.set(next),
+                    "Weiter"
                 }
             }
         }

@@ -160,14 +160,14 @@ impl BillingSchedulesDraft {
             )?;
             let valid_from = optional_date(
                 &row.valid_from(terms, first),
-                "Bitte gib einen gültigen Beginn für die Preisstufe ein.",
+                "Bitte gib unter „Gültig ab“ ein gültiges Datum ein.",
             )?;
             if !first && valid_from.is_none() {
-                return Err("Bitte gib für jede weitere Preisstufe ein Gültig-ab-Datum ein.");
+                return Err("Bitte gib an, ab wann die neuen Kosten gelten.");
             }
             if let Some(start) = valid_from.as_deref().and_then(parse_date) {
                 if previous_start.is_some_and(|previous| start <= previous) {
-                    return Err("Das Gültig-ab-Datum jeder weiteren Preisstufe muss nach dem Beginn der vorherigen Preisstufe liegen.");
+                    return Err("Das Datum unter „Gültig ab“ muss nach dem Beginn der vorherigen Kosten liegen.");
                 }
                 previous_start = Some(start);
             }
@@ -236,8 +236,8 @@ pub(in crate::features::contracts) fn SectionBillingSchedules(
             ContractSectionHeading { step: ContractStep::BillingSchedules, contract_id }
             if periods.is_empty() {
                 Info {
-                    headline: "Keine Preisstufen hinterlegt.",
-                    description: "Füge eine Preisstufe hinzu, um deine Vertragskosten zu erfassen.",
+                    headline: "Keine Kosten hinterlegt.",
+                    description: "Trage den Betrag und das Zahlungsintervall ein, um deine Vertragskosten zu erfassen.",
                 }
             } else {
                 ol { class: "BillingSchedule__list",
@@ -304,6 +304,7 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
             if index > 0 { Divider {} }
             {
                 let first = index == 0;
+                let amount_label = if first { "Betrag" } else { "Neuer Betrag" };
                 let billing_cycle = row.billing_cycle(&terms, first);
                 let cycle = CYCLES.iter().find(|(cycle, _)| *cycle == billing_cycle).unwrap().1;
                 let valid_from = row.valid_from(&terms, first);
@@ -311,11 +312,14 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
                 let show_payment_suggestion = first && row.next_billing_date.is_none() && !next_billing_date.is_empty();
                 rsx! {
                     fieldset { class: "ContractForm__group",
-                        legend { "Preisstufe {index + 1}" }
+                        aria_label: first.then_some("Kosten"),
+                        if !first {
+                            legend { "Kostenerhöhung {index}" }
+                        }
                         MultiInput {
                             id: form_id.field(&format!("billing-{index}-amount")),
                             unit_id: form_id.field(&format!("billing-{index}-cycle")),
-                            label: "Betrag",
+                            label: amount_label,
                             unit_label: "Zahlungsintervall",
                             inputmode: "decimal",
                             value: row.amount.clone(),
@@ -329,7 +333,7 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
                             },
                         }
                         if first {
-                            p { class: "ContractForm__help ContractForm__help--attached", "Leer lassen, wenn du noch keinen Preis hinterlegen möchtest." }
+                            p { class: "ContractForm__help ContractForm__help--attached", "Leer lassen, wenn du noch keine Kosten hinterlegen möchtest." }
                         }
                         div { class: "CreateContract__fieldRow BillingScheduleForm__dates",
                             FormField {
@@ -348,7 +352,7 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
                         }
                         if !first {
                             FormField {
-                                id: format!("billing-{index}-reason"), label: "Grund für den Preiswechsel",
+                                id: format!("billing-{index}-reason"), label: "Grund für die Kostenerhöhung",
                                 value: row.change_reason.clone(),
                                 on_change: move |value| draft.write().billing_schedules.row_mut(index).change_reason = value,
                             }
@@ -362,7 +366,7 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
                             Button {
                                 variant: ButtonVariant::IconText(ButtonIcon::Trash),
                                 onclick: move |_| { draft.write().billing_schedules.0.remove(index); },
-                                "Preisstufe entfernen"
+                                "Kostenerhöhung entfernen"
                             }
                         }
                     }
@@ -373,7 +377,7 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
         Button {
             variant: ButtonVariant::IconText(ButtonIcon::Plus),
             onclick: move |_| draft.write().billing_schedules.add(),
-            "Preisstufe hinzufügen"
+            "Kostenerhöhung"
         }
     }
 }

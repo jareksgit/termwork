@@ -82,7 +82,14 @@ Done
 
 Todo
 - [x]   Komponente für 12-Monats-Kostenvorschau
-- [ ]   Kosten + Preisstufe Headlines
+- [x]   Farbschema setzen
+- [x]   Kosten + Preisstufe Headlines
+- [x]   Kündigen bis vs. Formular 
+- [x]   Ohne Dialog Footer
+- [x]   Date Input breite iphone
+- [x]   Light/Dark overlay background color
+- [x]   MonthlyFixedCostsCard Schriftgröße
+- [x]   MetricCard, UpcomingDeadlines__card, usw. den shadow entfernen
 
 Later
 - [ ]   dioxus-i18n

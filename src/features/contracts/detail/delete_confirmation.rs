@@ -28,8 +28,6 @@ pub(super) fn DeleteConfirmation(
                 p { id: DESCRIPTION_ID, class: "ContractDeleteConfirmation__text",
                     "Möchtest du den Vertrag „{provider}“ wirklich endgültig löschen?"
                 }
-            },
-            footer: rsx! {
                 div { class: "Dialog__actions",
                     Button {
                         variant: ButtonVariant::Soft,

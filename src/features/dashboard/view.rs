@@ -54,6 +54,7 @@ pub(crate) fn DashboardView() -> Element {
                 monthly_total,
                 active_count,
                 has_other_currencies,
+                show_annual_total: true,
             }
             section { class: "DashboardView__metrics",
                 NextDeadlineCard { deadline: next_deadline.clone() }

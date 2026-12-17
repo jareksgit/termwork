@@ -10,7 +10,7 @@ use super::{
     super::components::{
         FormBasics, FormBillingSchedules, FormDetails, FormReminderRules, FormTermDeadlines,
     },
-    form::{ContractDraft, ContractFormFooter, ContractFormId, ContractStep},
+    form::{ContractDraft, ContractFormActions, ContractFormId, ContractStep},
 };
 
 const TITLE_ID: &str = "contract-edit-title";
@@ -78,7 +78,19 @@ pub(crate) fn ContractEditView(id: Option<String>, section: Option<String>) -> E
                 }
             },
             header: rsx! {
-                ViewHeading { title_id: TITLE_ID, title, subtitle }
+                ViewHeading {
+                    title_id: TITLE_ID,
+                    title,
+                    subtitle,
+                    action: has_form.then(|| rsx! {
+                        Button {
+                            variant: ButtonVariant::Primary,
+                            submit: true,
+                            form: form_id.form(),
+                            "Speichern"
+                        }
+                    }),
+                }
             },
             content: rsx! {
                 if has_form {
@@ -87,6 +99,7 @@ pub(crate) fn ContractEditView(id: Option<String>, section: Option<String>) -> E
                         draft,
                         step,
                         contract_id: id,
+                        on_cancel: move |_| closing.set(true),
                         on_saved: move |_| {
                             if is_new {
                                 new_contract_draft.set(ContractDraft::default());
@@ -96,18 +109,7 @@ pub(crate) fn ContractEditView(id: Option<String>, section: Option<String>) -> E
                     }
                 } else {
                     p { "Dieser Vertrag ist nicht mehr verfügbar." }
-                }
-            },
-            footer: rsx! {
-                if has_form {
-                    ContractFormFooter {
-                        form_id,
-                        draft,
-                        step,
-                        on_cancel: move |_| closing.set(true),
-                    }
-                } else {
-                    div { class: "Dialog__actions",
+                    div { class: "Dialog__actions Dialog__actions--end",
                         Button {
                             variant: ButtonVariant::Soft,
                             onclick: move |_| closing.set(true),
@@ -126,6 +128,7 @@ fn ContractForm(
     draft: Signal<ContractDraft>,
     mut step: Signal<ContractStep>,
     contract_id: Option<String>,
+    on_cancel: EventHandler<()>,
     on_saved: EventHandler<()>,
 ) -> Element {
     let store = use_context::<ContractStore>();
@@ -136,9 +139,14 @@ fn ContractForm(
     use_context_provider(|| form_id);
 
     use_effect(move || {
-        let _ = step();
+        let current_step = step();
+        let target = if error().is_some_and(|(error_step, _)| error_step == current_step) {
+            ".CreateContract__error"
+        } else {
+            ".CreateContract__step"
+        };
         document::eval(&format!(
-            "document.querySelector('#{} .CreateContract__step')?.scrollIntoView({{block: 'nearest'}});",
+            "document.querySelector('#{} {target}')?.scrollIntoView({{block: 'nearest'}});",
             form_id.form(),
         ));
     });
@@ -173,6 +181,11 @@ fn ContractForm(
                 p { "Schritt {index + 1} von {ContractStep::ALL.len()}" }
                 h2 { "{current_step.label()}" }
             }
+            if let Some((error_step, message)) = error() {
+                if error_step == current_step {
+                    p { class: "CreateContract__error", role: "alert", "{message}" }
+                }
+            }
             match current_step {
                 ContractStep::Basics => rsx! { FormBasics { draft } },
                 ContractStep::TermDeadlines => rsx! { FormTermDeadlines { draft } },
@@ -180,11 +193,7 @@ fn ContractForm(
                 ContractStep::Details => rsx! { FormDetails { draft } },
                 ContractStep::ReminderRules => rsx! { FormReminderRules { draft } },
             }
-            if let Some((error_step, message)) = error() {
-                if error_step == current_step {
-                    p { class: "CreateContract__error", role: "alert", "{message}" }
-                }
-            }
+            ContractFormActions { form_id, draft, step, on_cancel }
         }
     }
 }

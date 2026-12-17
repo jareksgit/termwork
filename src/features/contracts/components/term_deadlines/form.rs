@@ -5,7 +5,7 @@ use crate::{
     components::{
         Button, ButtonIcon, ButtonVariant, Divider, Info, MultiInput, Select, SelectOption,
     },
-    domain::{display_date, format_date, ContractModel, DurationUnit, Status, TermDeadlines},
+    domain::{display_date, ContractModel, DurationUnit, Status, TermDeadlines},
     features::contracts::{
         edit::{ContractDraft, ContractFormId},
         store::ContractStore,
@@ -15,6 +15,7 @@ use crate::{
 use super::{
     super::FormField,
     draft::{DurationDraft, NoticeMode},
+    highlight::TermHighlight,
 };
 
 #[component]
@@ -211,10 +212,9 @@ fn DurationField(
 #[component]
 fn TermPreview(terms: TermDeadlines, today: NaiveDate, status: Status) -> Element {
     let dates = terms.calculate(today, status);
-    let summary = if let Some(end) = terms.end_date.as_deref() {
-        format!("Dein Vertrag endet am {}.", format_date(end))
-    } else if terms.model == ContractModel::Fixed {
-        "Dein Vertrag endet automatisch. Ergänze das Datum, sobald du es kennst.".to_string()
+    let active = matches!(status, Status::Active | Status::Pending);
+    let summary = if terms.end_date.is_some() || !active {
+        String::new()
     } else if terms.model.is_recurring() {
         match (terms.first_term, terms.renewal_interval(), terms.notice) {
             (Some(first), Some(renewal), Some(notice)) => {
@@ -255,42 +255,22 @@ fn TermPreview(terms: TermDeadlines, today: NaiveDate, status: Status) -> Elemen
     } else {
         String::new()
     };
-    let summary = if status == Status::Cancelled && terms.end_date.is_none() {
-        "Dein Vertrag ist gekündigt. Ergänze das bestätigte Vertragsende, sobald du es kennst."
-            .to_string()
-    } else if status == Status::Ended && terms.end_date.is_none() {
-        "Dein Vertrag ist beendet. Du kannst das tatsächliche Vertragsende ergänzen.".to_string()
-    } else {
-        summary
-    };
-    let event = dates.upcoming(today);
     let earliest_end = dates
         .earliest_end
-        .filter(|_| terms.model.has_first_term() && terms.end_date.is_none());
+        .filter(|_| dates.manual && terms.model.has_first_term() && terms.end_date.is_none());
     rsx! {
-        if summary.is_empty() {
+        if active && terms.model == ContractModel::Unknown && dates.deadline.is_none() && dates.final_end.is_none() {
             Info {
                 headline: "Deine Vertragsbedingungen sind noch unbekannt.",
                 description: "Du kannst sie später ergänzen.",
             }
-        }
-        if !summary.is_empty() || event.is_some() || earliest_end.is_some() {
-            div { class: "ContractForm__preview", aria_live: "polite",
-                if !summary.is_empty() {
-                    p { "{summary}" }
-                }
-                if let Some(event) = event {
-                    div { class: "CreateContract__deadlinePreview",
-                        span { "{event.kind.label()}" }
-                        strong { "{display_date(event.date)}" }
-                    }
-                }
-                if let Some(end) = earliest_end {
-                    div { class: "ContractForm__previewEnd",
-                        span { "Frühestes Vertragsende" }
-                        strong { "{display_date(end)}" }
-                    }
-                }
+        } else {
+            if !summary.is_empty() {
+                p { class: "ContractForm__help", "{summary}" }
+            }
+            TermHighlight { terms, dates, status, today }
+            if let Some(end) = earliest_end {
+                p { class: "ContractForm__help", "Frühestes Vertragsende · {display_date(end)}" }
             }
         }
     }

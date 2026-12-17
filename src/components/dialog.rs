@@ -6,7 +6,6 @@ pub fn Dialog(
     description_id: Option<&'static str>,
     header: Element,
     content: Element,
-    footer: Element,
     is_closing: bool,
     on_dismiss: EventHandler<()>,
     on_close_animation_end: EventHandler<()>,
@@ -66,9 +65,6 @@ pub fn Dialog(
                 }
                 div { class: "Dialog__content",
                     {content}
-                }
-                footer { class: "Dialog__footer",
-                    {footer}
                 }
             }
         }

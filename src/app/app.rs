@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use super::Route;
+use super::{context::use_app_context_provider, Route};
 use crate::features::contracts::store::use_contract_store_provider;
 
 // The web entry point links to this stable path in index.html.
@@ -14,6 +14,7 @@ const APP_CSS: Asset = asset!("/assets/main.css");
 
 #[component]
 pub(crate) fn App() -> Element {
+    use_app_context_provider();
     use_contract_store_provider();
 
     rsx! {

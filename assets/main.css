@@ -273,7 +273,19 @@ a {
   margin-bottom: var(--space-1);
 }
 
+.ViewHeading__titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ViewHeading__titleRow > .Button {
+  flex-shrink: 0;
+}
+
 .ViewHeading h1 {
+  min-inline-size: 0;
   margin: 0;
   font-size: 1.65rem;
   letter-spacing: -0.055em;
@@ -289,12 +301,10 @@ a {
 .MonthlyFixedCostsCard {
   position: relative;
   overflow: hidden;
-  min-height: 190px;
   padding: var(--space-5) 1.3rem;
   border-radius: var(--radius-xl);
   background: var(--color-action);
   color: var(--color-on-action);
-  box-shadow: var(--shadow-float);
 }
 
 .MonthlyFixedCostsCard__label {
@@ -306,7 +316,7 @@ a {
 
 .MonthlyFixedCostsCard__total {
   margin: 0.65rem 0 0.45rem;
-  font-size: clamp(2.4rem, 11vw, 3.3rem);
+  font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
   letter-spacing: -0.07em;
   font-variant-numeric: tabular-nums;
@@ -364,7 +374,6 @@ a {
 .UpcomingDeadlines__card {
   border: var(--border-width) solid var(--color-border);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 
 .MetricCard {
@@ -485,7 +494,7 @@ a {
   display: block;
   padding: 0.95rem;
   border-radius: var(--radius-lg);
-  transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 
 .ContractCard:active {
@@ -932,22 +941,24 @@ a {
   gap: var(--space-4);
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  padding-block: 0 var(--space-4);
+  padding-block: 0 calc(var(--space-4) + var(--safe-bottom));
   padding-inline: calc(var(--screen-gutter) + var(--safe-left)) calc(var(--screen-gutter) + var(--safe-right));
-}
-
-.Dialog__footer {
-  flex-shrink: 0;
-  padding-block: var(--space-3) calc(var(--space-3) + var(--safe-bottom));
-  padding-inline: calc(var(--screen-gutter) + var(--safe-left)) calc(var(--screen-gutter) + var(--safe-right));
-  border-top: var(--border-width) solid var(--color-border);
-  background: var(--color-surface);
 }
 
 .Dialog__actions {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.Dialog__actions--end {
+  justify-content: flex-end;
+}
+
+.Dialog__actions > .Button + .Button {
+  margin-inline-start: auto;
 }
 
 .ContractDeleteConfirmation__text {
@@ -1042,7 +1053,7 @@ a {
   padding: var(--space-2);
   border: var(--border-width) dashed var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--background-overlay);
+  background: var(--background-info);
   overflow-wrap: anywhere;
 }
 
@@ -1346,6 +1357,10 @@ a {
   gap: 0.9rem;
 }
 
+.CreateContract__actions--basics {
+  margin-block-start: var(--space-4);
+}
+
 .ContractForm__group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1391,19 +1406,6 @@ a {
 .CreateContract__step h2 {
   margin-top: var(--space-1);
   font-size: var(--text-lg);
-}
-
-.CreateContract__footer,
-.CreateContract__footerActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.CreateContract__footerActions {
-  justify-content: flex-end;
-  margin-inline-start: auto;
 }
 
 .CreateContract__field,
@@ -1469,6 +1471,16 @@ a {
 
 :is(.Input, .Select, .Textarea, .Button--disclosure) {
   padding: 0.55rem 0.8rem;
+}
+
+/* iOS WebKit adds the native date control's padding to its specified width. */
+@supports (-webkit-touch-callout: none) {
+  .Input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
 }
 
 .Textarea {
@@ -1555,23 +1567,6 @@ a {
 .MultiInput__pair > .Select:focus-visible {
   outline: var(--focus-width) solid var(--color-action);
   outline-offset: calc(-1 * var(--focus-width));
-}
-
-.CreateContract__deadlinePreview {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-success-subtle);
-  color: var(--color-text-secondary);
-  font-size: 0.72rem;
-}
-
-.CreateContract__deadlinePreview strong {
-  color: var(--color-success);
-  text-align: right;
 }
 
 .Disclosure__content {
@@ -1874,8 +1869,7 @@ a {
   }
 
   .Dialog__sheet > header,
-  .Dialog__content,
-  .Dialog__footer {
+  .Dialog__content {
     padding-inline: var(--screen-gutter);
   }
 
@@ -1883,8 +1877,8 @@ a {
     display: none;
   }
 
-  .Dialog__footer {
-    padding-block-end: var(--space-3);
+  .Dialog__content {
+    padding-block-end: var(--space-4);
   }
 }
 
@@ -1960,10 +1954,6 @@ a {
 @media (max-width: 370px) {
   .MonthlyFixedCostsCard__footer {
     flex-wrap: wrap;
-  }
-
-  .CreateContract__footer .Button {
-    padding-inline: var(--space-2);
   }
 }
 
@@ -2129,7 +2119,6 @@ a {
   margin-top: -0.5rem;
 }
 
-.ContractForm__preview,
 .ContractTermHighlight {
   display: grid;
   gap: var(--space-2);
@@ -2140,13 +2129,6 @@ a {
   overflow-wrap: anywhere;
 }
 
-.ContractForm__preview > p {
-  margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.5;
-}
-
-.ContractForm__previewEnd,
 .ContractTermHighlight__heading {
   display: flex;
   flex-wrap: wrap;
@@ -2155,10 +2137,6 @@ a {
   gap: var(--space-2);
   color: var(--color-text-secondary);
   font-size: var(--text-xs);
-}
-
-.ContractForm__previewEnd strong {
-  color: var(--color-text);
 }
 
 .ContractForm__advancedFields {
@@ -2181,4 +2159,6 @@ a {
 
 .ContractTermHighlight > p {
   margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
 }
