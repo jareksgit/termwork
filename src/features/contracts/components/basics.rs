@@ -37,6 +37,10 @@ impl From<&Basics> for BasicsDraft {
 }
 
 impl BasicsDraft {
+    pub(in crate::features::contracts) fn status(&self) -> Status {
+        self.status
+    }
+
     pub(in crate::features::contracts) fn build(&self) -> Result<Basics, &'static str> {
         Ok(Basics {
             provider_name: optional_text(&self.provider_name)

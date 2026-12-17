@@ -1,7 +1,7 @@
 use crate::domain::{
-    category_for, Basics, BillingCycle, BillingSchedule, BillingSchedules, CancellationRule,
-    Contract, Details, Document, DocumentType, NoticeUnit, ReminderChannel, ReminderRule,
-    ReminderRules, Status, TermDeadlines,
+    category_for, Basics, BillingCycle, BillingSchedule, BillingSchedules, Contract, ContractModel,
+    Details, Document, DocumentType, DurationUnit, ReminderChannel, ReminderRule, ReminderRules,
+    Status, TermDeadlines, TermDuration,
 };
 
 pub fn seed_contracts() -> Vec<Contract> {
@@ -13,10 +13,9 @@ pub fn seed_contracts() -> Vec<Contract> {
             4499,
             BillingCycle::Monthly,
             "2025-12-01",
-            Some("2026-12-26"),
             12,
             30,
-            NoticeUnit::Days,
+            DurationUnit::Days,
             "VF-99482104",
             "KD-100284",
             "https://vodafone.example/kuendigung",
@@ -28,10 +27,9 @@ pub fn seed_contracts() -> Vec<Contract> {
             8900,
             BillingCycle::Monthly,
             "2026-03-01",
-            Some("2027-02-01"),
             12,
             1,
-            NoticeUnit::Months,
+            DurationUnit::Months,
             "EL-7741290",
             "KD-200731",
             "kuendigung@vattenfall.example",
@@ -43,10 +41,9 @@ pub fn seed_contracts() -> Vec<Contract> {
             58800,
             BillingCycle::Yearly,
             "2026-12-01",
-            Some("2027-11-01"),
             12,
             1,
-            NoticeUnit::Months,
+            DurationUnit::Months,
             "KFZ-8820194",
             "KD-300462",
             "https://huk24.example/kuendigung",
@@ -58,10 +55,9 @@ pub fn seed_contracts() -> Vec<Contract> {
             890,
             BillingCycle::Monthly,
             "2026-04-01",
-            Some("2027-01-01"),
             12,
             3,
-            NoticeUnit::Months,
+            DurationUnit::Months,
             "ALZ-3391042",
             "KD-400915",
             "kuendigung@allianz.example",
@@ -72,11 +68,10 @@ pub fn seed_contracts() -> Vec<Contract> {
             "streaming",
             1699,
             BillingCycle::Monthly,
-            "2024-10-12",
-            None,
+            "2025-03-14",
             1,
             0,
-            NoticeUnit::Days,
+            DurationUnit::Days,
             "SP-884120",
             "KD-500618",
             "https://spotify.example/kuendigung",
@@ -88,10 +83,9 @@ pub fn seed_contracts() -> Vec<Contract> {
             2900,
             BillingCycle::Monthly,
             "2026-06-01",
-            Some("2027-05-01"),
             12,
             1,
-            NoticeUnit::Months,
+            DurationUnit::Months,
             "FX-229104",
             "KD-600357",
             "kuendigung@fitx.example",
@@ -106,10 +100,9 @@ fn sample_contract(
     amount_cents: u64,
     billing_cycle: BillingCycle,
     valid_from: &str,
-    deadline: Option<&str>,
     minimum_term_months: u16,
     notice_period_value: u16,
-    notice_period_unit: NoticeUnit,
+    notice_period_unit: DurationUnit,
     contract_number: &str,
     customer_number: &str,
     cancellation_contact: &str,
@@ -125,17 +118,16 @@ fn sample_contract(
         term_deadlines: TermDeadlines {
             start_date: Some(valid_from.to_string()),
             end_date: None,
-            cancellation_deadline: deadline.map(str::to_string),
-            cancellation_rule: CancellationRule {
-                contract_id: contract_id.clone(),
-                start_date: Some(valid_from.to_string()),
-                minimum_term_months: Some(minimum_term_months),
-                notice_period_value: Some(notice_period_value),
-                notice_period_unit,
-                notice_reference: "zum Ende der Mindestlaufzeit".to_string(),
-                auto_renew_months: Some(12),
-                cancellation_deadline_cached: deadline.map(str::to_string),
-            },
+            model: ContractModel::Recurring,
+            first_term: Some(TermDuration::new(minimum_term_months, DurationUnit::Months)),
+            renewal: Some(if id == "c-spotify" {
+                TermDuration::new(1, DurationUnit::Months)
+            } else {
+                TermDuration::new(1, DurationUnit::Years)
+            }),
+            notice: Some(TermDuration::new(notice_period_value, notice_period_unit)),
+            term_start_date: None,
+            manual_deadline: None,
         },
         billing_schedules: BillingSchedules {
             billing_schedules: vec![BillingSchedule {
@@ -145,7 +137,6 @@ fn sample_contract(
                 currency: "EUR".to_string(),
                 billing_cycle,
                 valid_from: Some(valid_from.to_string()),
-                valid_to: None,
                 change_reason: None,
                 next_billing_date: None,
                 payment_method: None,
@@ -172,11 +163,16 @@ fn sample_contract(
             }],
         },
         reminder_rules: ReminderRules {
-            reminder_rules: vec![
-                reminder(&contract_id, 30, ReminderChannel::InApp),
-                reminder(&contract_id, 14, ReminderChannel::Email),
-                reminder(&contract_id, 3, ReminderChannel::Ics),
-            ],
+            uses_defaults: false,
+            reminder_rules: if id == "c-spotify" {
+                vec![reminder(&contract_id, 3, ReminderChannel::InApp)]
+            } else {
+                vec![
+                    reminder(&contract_id, 30, ReminderChannel::InApp),
+                    reminder(&contract_id, 14, ReminderChannel::Email),
+                    reminder(&contract_id, 3, ReminderChannel::Ics),
+                ]
+            },
         },
     }
 }
@@ -190,6 +186,7 @@ fn reminder(
         id: format!("{contract_id}-reminder-{days_before_deadline}"),
         contract_id: contract_id.to_string(),
         days_before_deadline,
+        scheduled_date: None,
         channel,
         is_enabled: true,
         last_triggered_at: None,

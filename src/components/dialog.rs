@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 #[component]
 pub fn Dialog(
     title_id: &'static str,
+    description_id: Option<&'static str>,
     header: Element,
     content: Element,
     footer: Element,
@@ -15,6 +16,7 @@ pub fn Dialog(
         "const dialog = document.getElementById({dialog_id:?});\n{}",
         include_str!("dialog_drag.js")
     );
+    let close_dialog = format!("document.getElementById({dialog_id:?})?.close(); return null;");
 
     rsx! {
         dialog {
@@ -22,6 +24,7 @@ pub fn Dialog(
             class: if is_closing { "Dialog closing" } else { "Dialog" },
             aria_modal: "true",
             aria_labelledby: title_id,
+            aria_describedby: description_id,
             onmounted: move |_| {
                 document::eval(&mount_dialog);
             },
@@ -41,7 +44,11 @@ pub fn Dialog(
                 onclick: move |event| event.stop_propagation(),
                 onanimationend: move |event| {
                     if event.animation_name() == "DialogSlideDown" {
-                        on_close_animation_end.call(());
+                        let closed = document::eval(&close_dialog);
+                        spawn(async move {
+                            let _ = closed.join::<()>().await;
+                            on_close_animation_end.call(());
+                        });
                     }
                 },
                 header {

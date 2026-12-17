@@ -1,7 +1,9 @@
 mod badge;
 mod button;
 mod dialog;
+mod divider;
 pub(crate) mod icons;
+mod info;
 mod input;
 mod radio;
 mod segment_control;
@@ -12,8 +14,10 @@ mod toggle;
 mod view_heading;
 
 pub(crate) use badge::{Badge, BadgeVariant};
-pub(crate) use button::{Button, ButtonLink, ButtonVariant};
+pub(crate) use button::{Button, ButtonIcon, ButtonLink, ButtonVariant};
 pub(crate) use dialog::Dialog;
+pub(crate) use divider::Divider;
+pub(crate) use info::Info;
 pub(crate) use input::{Input, MultiInput};
 pub(crate) use radio::Radio;
 pub(crate) use segment_control::{SegmentControl, SegmentOption};

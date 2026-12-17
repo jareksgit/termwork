@@ -87,6 +87,29 @@ pub fn PlusIcon() -> Element {
 }
 
 #[component]
+pub fn TrashIcon() -> Element {
+    rsx! {
+        svg {
+            xmlns: "http://www.w3.org/2000/svg",
+            width: "24",
+            height: "24",
+            view_box: "0 0 24 24",
+            fill: "none",
+            stroke: "currentColor",
+            stroke_width: "2",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            class: "TrashIcon",
+            "aria-hidden": "true",
+            path { d: "M3 6h18" }
+            path { d: "M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" }
+            path { d: "M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6" }
+            path { d: "M10 10v7m4-7v7" }
+        }
+    }
+}
+
+#[component]
 pub fn BellIcon() -> Element {
     rsx! {
         svg {

@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::{
-    components::ViewHeading,
+    components::{Info, ViewHeading},
     domain::{categories, format_euro, Contract, Status},
     features::contracts::store::ContractStore,
     features::contracts::{format_amount, monthly_euro_cents},
@@ -9,18 +9,20 @@ use crate::{
 
 #[component]
 pub(crate) fn AnalyticsView() -> Element {
-    let contracts = use_context::<ContractStore>().list();
+    let store = use_context::<ContractStore>();
+    let today = store.today();
+    let contracts = store.list();
     let active: Vec<&Contract> = contracts
         .iter()
         .filter(|contract| contract.basics.status == Status::Active)
         .collect();
     let total_monthly: u64 = active
         .iter()
-        .map(|contract| monthly_euro_cents(contract))
+        .map(|contract| monthly_euro_cents(contract, today))
         .sum();
     let has_other_currencies = active.iter().any(|contract| {
         contract
-            .current_billing_term()
+            .current_billing_term(today)
             .is_some_and(|term| term.currency != "EUR")
     });
     let categories = categories();
@@ -52,7 +54,7 @@ pub(crate) fn AnalyticsView() -> Element {
                             let category_total: u64 = active
                                 .iter()
                                 .filter(|contract| contract.basics.category.id == category.id)
-                                .map(|contract| monthly_euro_cents(contract))
+                                .map(|contract| monthly_euro_cents(contract, today))
                                 .sum();
                             let percent = if total_monthly == 0 {
                                 0
@@ -84,15 +86,22 @@ pub(crate) fn AnalyticsView() -> Element {
                         p { "Übersicht über deine laufenden Verpflichtungen" }
                     }
                 }
-                div { class: "AnalyticsView__panel",
-                    for contract in active {
-                        div { class: "AnalyticsView__summaryRow",
-                            span { "{contract.basics.category.icon} {contract.basics.provider_name}" }
-                            strong {
-                                if let Some(schedule) = contract.current_billing_term() {
-                                    "{format_amount(contract.monthly_cost_cents(), &schedule.currency)} / Monat"
-                                } else {
-                                    "Preis offen"
+                if active.is_empty() {
+                    Info {
+                        headline: "Keine aktiven Verträge",
+                        description: "Sobald du aktive Verträge erfasst hast, siehst du hier ihre monatlichen Kosten.",
+                    }
+                } else {
+                    div { class: "AnalyticsView__panel",
+                        for contract in active {
+                            div { class: "AnalyticsView__summaryRow",
+                                span { "{contract.basics.category.icon} {contract.basics.provider_name}" }
+                                strong {
+                                    if let Some(schedule) = contract.current_billing_term(today) {
+                                        "{format_amount(contract.monthly_cost_cents(today), &schedule.currency)} / Monat"
+                                    } else {
+                                        "Preis offen"
+                                    }
                                 }
                             }
                         }

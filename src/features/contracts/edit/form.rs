@@ -1,3 +1,4 @@
+use chrono::NaiveDate;
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -58,18 +59,22 @@ impl ContractDraft {
         self != &Self::default()
     }
 
-    pub(super) fn build(&self, id: String) -> Result<Contract, (ContractStep, &'static str)> {
+    pub(super) fn build(
+        &self,
+        id: String,
+        today: NaiveDate,
+    ) -> Result<Contract, (ContractStep, &'static str)> {
         let basics = self
             .basics
             .build()
             .map_err(|message| (ContractStep::Basics, message))?;
         let term_deadlines = self
             .term_deadlines
-            .build(&id)
+            .build(today)
             .map_err(|message| (ContractStep::TermDeadlines, message))?;
         let billing_schedules = self
             .billing_schedules
-            .build(&id)
+            .build(&id, &term_deadlines, today)
             .map_err(|message| (ContractStep::BillingSchedules, message))?;
         let details = self
             .details
@@ -77,7 +82,7 @@ impl ContractDraft {
             .map_err(|message| (ContractStep::Details, message))?;
         let reminder_rules = self
             .reminder_rules
-            .build(&id, term_deadlines.cancellation_deadline.is_some())
+            .build(&id, term_deadlines.default_reminders(basics.status))
             .map_err(|message| (ContractStep::ReminderRules, message))?;
 
         Ok(Contract {
@@ -207,7 +212,8 @@ mod tests {
     #[test]
     fn saving_an_unchanged_draft_preserves_seed_contracts() {
         for original in seed_contracts() {
-            let saved = ContractDraft::from(&original).build(original.id.clone());
+            let saved =
+                ContractDraft::from(&original).build(original.id.clone(), crate::domain::today());
             assert!(
                 saved.is_ok_and(|saved| saved == original),
                 "{}",

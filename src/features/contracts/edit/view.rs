@@ -153,7 +153,7 @@ fn ContractForm(
                 if saved() {
                     return;
                 }
-                let result = store.save(contract_id.as_deref(), |id| draft.read().build(id));
+                let result = store.save(contract_id.as_deref(), |id| draft.read().build(id, store.today()));
                 match result {
                     Ok(()) => {}
                     Err(SaveContractError::Invalid((invalid_step, message))) => {

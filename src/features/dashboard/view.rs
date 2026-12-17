@@ -2,8 +2,8 @@ use dioxus::prelude::*;
 
 use crate::{
     app::Route,
-    components::ViewHeading,
-    domain::{format_date, format_euro, Contract, Status},
+    components::{Info, ViewHeading},
+    domain::{display_date, format_euro, Contract, Status},
     features::contracts::{list::ContractCard, monthly_euro_cents, store::ContractStore},
 };
 
@@ -11,28 +11,33 @@ use super::metric_card::MetricCard;
 
 #[component]
 pub(crate) fn DashboardView() -> Element {
-    let contracts = use_context::<ContractStore>().list();
+    let store = use_context::<ContractStore>();
+    let today = store.today();
+    let contracts = store.list();
     let active: Vec<Contract> = contracts
         .iter()
         .filter(|contract| contract.basics.status == Status::Active)
         .cloned()
         .collect();
-    let monthly_total: u64 = active.iter().map(monthly_euro_cents).sum();
+    let monthly_total: u64 = active
+        .iter()
+        .map(|contract| monthly_euro_cents(contract, today))
+        .sum();
     let has_other_currencies = active.iter().any(|contract| {
         contract
-            .current_billing_term()
+            .current_billing_term(today)
             .is_some_and(|term| term.currency != "EUR")
     });
-    let next_deadline = active
+    let next_deadline = contracts
         .iter()
         .filter_map(|contract| {
             contract
                 .term_deadlines
-                .cancellation_deadline
-                .as_ref()
-                .map(|date| (contract, date))
+                .calculate(today, contract.basics.status)
+                .upcoming(today)
+                .map(|event| (contract, event))
         })
-        .min_by(|(_, a), (_, b)| a.cmp(b));
+        .min_by_key(|(_, event)| event.date);
 
     rsx! {
         div { class: "DashboardView",
@@ -61,7 +66,7 @@ pub(crate) fn DashboardView() -> Element {
                 MetricCard {
                     label: "Nächste Frist".to_string(),
                     value: next_deadline
-                        .map(|(_, date)| format_date(date))
+                        .map(|(_, event)| display_date(event.date))
                         .unwrap_or_else(|| "—".to_string()),
                     note: next_deadline
                         .map(|(contract, _)| contract.basics.provider_name.as_str())
@@ -84,7 +89,7 @@ pub(crate) fn DashboardView() -> Element {
                     }
                     Link { to: Route::Contracts {}, class: "DashboardView__link", "Alle ansehen" }
                 }
-                if let Some((contract, date)) = next_deadline {
+                if let Some((contract, event)) = next_deadline {
                     Link {
                         to: Route::ContractDetail {
                             id: contract.id.clone(),
@@ -93,14 +98,14 @@ pub(crate) fn DashboardView() -> Element {
                         span { class: "DashboardView__deadlineSymbol", "!" }
                         div {
                             strong { "{contract.basics.provider_name}" }
-                            span { "Spätester Kündigungstermin · {format_date(date)}" }
+                            span { "{event.kind.label()} · {display_date(event.date)}" }
                         }
                         span { class: "DashboardView__cardArrow", "→" }
                     }
                 } else {
-                    div { class: "DashboardView__empty DashboardView__empty--compact",
-                        strong { "Keine Fristen in Sicht" }
-                        span { "Ergänze Vertragsdaten, um Fristen zu sehen." }
+                    Info {
+                        headline: "Keine Fristen in Sicht",
+                        description: "Ergänze Vertragsdaten, um Fristen zu sehen.",
                     }
                 }
             }
@@ -115,8 +120,9 @@ pub(crate) fn DashboardView() -> Element {
                     Link { to: Route::Contracts {}, class: "DashboardView__link", "Zur Übersicht" }
                 }
                 if active.is_empty() {
-                    div { class: "DashboardView__empty DashboardView__empty--compact",
-                        strong { "Keine aktiven Verträge" }
+                    Info {
+                        headline: "Keine aktiven Verträge",
+                        description: "Füge einen Vertrag hinzu oder setze einen bestehenden Vertrag auf aktiv.",
                     }
                 } else {
                     div { class: "DashboardView__contractList",

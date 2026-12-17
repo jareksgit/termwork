@@ -87,8 +87,8 @@ a {
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--color-action-subtle);
-  color: var(--color-action);
+  background: transparent;
+  color: var(--color-danger);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   cursor: pointer;
@@ -112,7 +112,7 @@ a {
   color: var(--color-on-action);
 }
 
-:is(.Button--primary, .Button--soft, .Button--danger-text) {
+:is(.Button--primary, .Button--soft, .Button--icon-text) {
   min-height: var(--touch-target);
   display: inline-flex;
   align-items: center;
@@ -135,13 +135,47 @@ a {
   color: var(--color-text);
 }
 
-.Button--danger-text {
+.Button--icon-text {
+  gap: var(--space-2);
   background: transparent;
+  color: var(--color-text);
+}
+
+.Button--icon-text-danger {
   color: var(--color-danger);
 }
 
-.Button--danger-text:is(:hover, :focus-visible) {
+.Button--danger {
+  background: var(--color-danger);
+  color: var(--color-on-action);
+}
+
+.Button--icon-text:is(:hover, :focus-visible) {
   text-decoration: underline;
+}
+
+.Button__leadingIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.Button--icon-text .Button__leadingIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.Button--icon-text[aria-expanded="true"] .PlusIcon {
+  transform: rotate(45deg);
+}
+
+.Divider {
+  flex-shrink: 0;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-block-start: 2px dashed var(--color-text);
 }
 
 .AppShell {
@@ -152,8 +186,6 @@ a {
 }
 
 .AppHeader {
-  /* An opaque, viewport-aligned header gives Safari a stable status-bar tint. */
-  position: fixed;
   z-index: var(--layer-sticky);
   inset-block-start: 0;
   inset-inline: 0;
@@ -226,7 +258,7 @@ a {
 .AppShell__main {
   container: app-content / inline-size;
   min-inline-size: 0;
-  padding-block: calc(var(--app-header-height) + var(--space-2)) calc(6rem + var(--safe-bottom));
+  padding-block: var(--space-2) calc(6rem + var(--safe-bottom));
   padding-inline: calc(var(--app-gutter) + var(--safe-left)) calc(var(--app-gutter) + var(--safe-right));
 }
 
@@ -633,7 +665,6 @@ a {
   gap: var(--space-2);
   padding-block: var(--space-2) max(var(--space-4), var(--safe-bottom));
   padding-inline: calc(var(--app-gutter) + var(--safe-left)) calc(var(--app-gutter) + var(--safe-right));
-  background-color: var(--color-canvas);
 }
 
 .AppNav__links {
@@ -782,11 +813,7 @@ a {
   position: absolute;
   z-index: 0;
   inset: 0;
-  background-image:
-    radial-gradient(transparent 70%, rgba(0, 0, 0, 0.8)),
-    linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4));
-  background-size: 4px 4px, 100% 100%;
-  background-repeat: repeat, no-repeat;
+  background: var(--background-overlay);
   content: "";
   pointer-events: none;
   opacity: var(--dialog-drag-opacity, 1);
@@ -880,7 +907,7 @@ a {
   gap: var(--space-4);
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  padding-block: var(--space-4);
+  padding-block: 0 var(--space-4);
   padding-inline: calc(var(--screen-gutter) + var(--safe-left)) calc(var(--screen-gutter) + var(--safe-right));
 }
 
@@ -896,6 +923,13 @@ a {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+
+.ContractDeleteConfirmation__text {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
 }
 
 @keyframes DialogScrimIn {
@@ -978,35 +1012,58 @@ a {
   display: none;
 }
 
-:is(.DashboardView__empty, .ContractsListView__empty) {
+.Info {
   display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 0.45rem;
-  padding: var(--space-10) var(--space-4);
+  padding: var(--space-2);
   border: var(--border-width) dashed var(--color-border);
   border-radius: var(--radius-lg);
-  color: var(--color-text-muted);
-  text-align: center;
+  background: var(--background-overlay);
+  overflow-wrap: anywhere;
 }
 
-:is(.DashboardView__empty, .ContractsListView__empty) strong {
-  color: var(--color-text);
-  font-size: 0.9rem;
-}
-
-:is(.DashboardView__empty, .ContractsListView__empty) span {
-  font-size: var(--text-xs);
-}
-
-.DashboardView__empty.DashboardView__empty--compact {
+.Info__body {
+  display: flex;
   align-items: flex-start;
-  padding: var(--space-4);
-  text-align: left;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2);
 }
 
-.ContractsListView__emptyIcon {
-  font-size: 1.8rem;
+.Info__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--color-info);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  padding: 1px var(--space-1);
+  background: var(--color-surface);
+}
+
+.Info__content {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.Info__headline {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.Info__description {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+
+.Info__line {
+  padding: 1px var(--space-1);
+  background: var(--color-surface);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .AnalyticsView__panel {
@@ -1025,15 +1082,6 @@ a {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-.ContractDetails__actions > .Button--danger-text {
-  margin-inline-end: auto;
-}
-
-.ContractDetails__deletePrompt {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-sm);
 }
 
 .BillingSchedule__price {
@@ -1192,6 +1240,10 @@ a {
   --timeline-upcoming-dot: #e67e22;
 }
 
+.BillingSchedule > .Info {
+  margin-block-start: var(--space-2);
+}
+
 .BillingSchedule__list {
   display: flex;
   flex-direction: column;
@@ -1281,18 +1333,24 @@ a {
   gap: var(--space-3);
   min-inline-size: 0;
   margin: 0;
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
+  padding: 0;
+  border: 0;
 }
 
 .ContractForm__group legend {
-  padding: 0 var(--space-1);
+  margin-block-end: var(--space-2);
+  padding: 0;
   font-weight: var(--weight-semibold);
 }
 
 .ContractForm__group > .Button {
   justify-self: start;
+}
+
+.CreateContract > .Button--icon-text,
+.ContractForm__group > .Button--icon-text {
+  justify-content: flex-start;
+  padding-inline: 0;
 }
 
 .ContractForm__checkbox {
@@ -1480,6 +1538,12 @@ a {
 
 .CreateContract__fieldRow {
   gap: 0.65rem;
+}
+
+@media (max-width: 420px) {
+  .BillingScheduleForm__dates {
+    flex-direction: column;
+  }
 }
 
 .MultiInput__pair {
@@ -1989,4 +2053,70 @@ a {
   .SettingsView__grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Contract terms */
+.ContractForm__help {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.ContractForm__help--attached {
+  margin-top: -0.5rem;
+}
+
+.ContractForm__preview,
+.ContractTermHighlight {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  overflow-wrap: anywhere;
+}
+
+.ContractForm__preview > p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.ContractForm__previewEnd,
+.ContractTermHighlight__heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.ContractForm__previewEnd strong {
+  color: var(--color-text);
+}
+
+.ContractForm__advancedFields {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ContractTermHighlight {
+  margin-top: var(--space-2);
+}
+
+.ContractTermHighlight > strong {
+  font-size: var(--text-lg);
+  line-height: 1.25;
+}
+
+.ContractTermHighlight__remaining {
+  font-weight: var(--weight-semibold);
+}
+
+.ContractTermHighlight > p {
+  margin: 0;
 }

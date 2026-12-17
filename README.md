@@ -42,8 +42,8 @@ may need to be reopened once after the new worker activates.
 
 ## Structure
 
-- `src/domain.rs` defines categories, contracts, billing terms, cancellation
-  rules, reminders, and documents.
+- `src/domain/` defines contracts, billing terms, reminders, documents, and
+  calculates contract periods and cancellation deadlines.
 - `src/features/contracts/store.rs` manages contract state and local persistence.
 - `src/features/contracts/mock.rs` provides sample contracts for mock mode.
 - `src/components/` contains the shared shell and reusable UI components.

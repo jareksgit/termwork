@@ -57,19 +57,25 @@ Done
 - [x]   Dialog mit settings
 - [x]   Mock modus ohne zu persistieren wenn neue daten eingeben werden
 - [x]   dioxus-sdk-storage
-- [ ]   PWA
-
-Todo
+- [x]   PWA
 - [x]   Details mit edit button
 - [x]   Views refactor, so das Dialog in View vorhanden ist
 - [x]   Dialog mit settings
 - [x]   Mock modus ohne zu persistieren wenn neue daten eingeben werden
 - [x]   dioxus-sdk-storage
-- [ ]   Abo improvement mit Kündigungsfrist 
-        (grad unverständlich und nicht funktional)
-- [ ]   Empty data platzhalter
-- [ ]   Preise bis datum leer (oder was anderes) wenn ohne neuerung
+- [x]   Abo improvement mit Kündigungsfrist
+- [x]   Preise bis datum leer (oder was anderes) wenn ohne neuerung
 - [x]   Disclosure löschen
+- [x]   Infobox | Empty data | Form not selected
+- [x]   Uneinheitliche Buttons entfernen und add
+- [x]   Laufzeit & Kündigung -> Form vorbefüllen für Kosten
+- [x]   Empty data platzhalter
+- [x]   Preise bis datum leer (oder was anderes) wenn ohne neuerung
+- [x]   Fieldset anders darstellen
+
+Todo
+- [ ]   SegmentControl und Kategorien
+
 
 Later
 - [ ]   dioxus-i18n
@@ -83,7 +89,4 @@ Later
         Eingang gescannt und in app hinterlegt
 - [ ]   Sections sauberer auflösen in details
 - [ ]   Dialog mit form andere Farbe?
-- [ ]   Fieldset anders darstellen
 - [ ]   Analytics Seite mit 12-Monats-Kostenvorschau
-- [ ]   Empty data platzhalter
-- [ ]   Preise bis datum leer (oder was anderes) wenn ohne neuerung

@@ -1,18 +1,20 @@
+use chrono::NaiveDate;
 use dioxus::prelude::*;
 use dioxus_sdk_storage::{use_storage, LocalStorage, SessionStorage, StorageBacking};
 
-use crate::domain::Contract;
+use crate::domain::{today, Contract};
 
 use super::{edit::ContractDraft, mock::seed_contracts};
 
-const CONTRACTS_KEY: &str = "termwork.contracts.v1";
+const CONTRACTS_KEY: &str = "termwork.contracts.v2";
 const MOCK_MODE_KEY: &str = "termwork.use-mock-data.v1";
 const CONFIRM_DELETE_KEY: &str = "termwork.confirm-delete.v1";
-const DRAFT_KEY: &str = "termwork.contract-draft.v1";
-const MOCK_DRAFT_KEY: &str = "termwork.mock-contract-draft.v1";
+const DRAFT_KEY: &str = "termwork.contract-draft.v2";
+const MOCK_DRAFT_KEY: &str = "termwork.mock-contract-draft.v2";
 
 #[derive(Clone, Copy)]
 pub(crate) struct ContractStore {
+    current_date: Signal<NaiveDate>,
     mock_mode: Signal<bool>,
     confirm_delete: Signal<bool>,
     saved_contracts: Signal<Vec<Contract>>,
@@ -27,6 +29,21 @@ pub(crate) enum SaveContractError<E> {
 }
 
 pub(crate) fn use_contract_store_provider() {
+    let mut current_date = use_signal(today);
+    use_future(move || async move {
+        loop {
+            let timer = document::eval(
+                "await new Promise(resolve => setTimeout(resolve, 60000)); return null;",
+            );
+            if timer.join::<()>().await.is_err() {
+                break;
+            }
+            let date = today();
+            if *current_date.peek() != date {
+                current_date.set(date);
+            }
+        }
+    });
     let mock_mode = use_signal(|| LocalStorage::get(&MOCK_MODE_KEY.to_string()).unwrap_or(false));
     let confirm_delete =
         use_signal(|| LocalStorage::get(&CONFIRM_DELETE_KEY.to_string()).unwrap_or(true));
@@ -44,6 +61,7 @@ pub(crate) fn use_contract_store_provider() {
         use_storage::<SessionStorage, _>(MOCK_DRAFT_KEY.to_string(), ContractDraft::default);
 
     use_context_provider(|| ContractStore {
+        current_date,
         mock_mode,
         confirm_delete,
         saved_contracts,
@@ -54,6 +72,10 @@ pub(crate) fn use_contract_store_provider() {
 }
 
 impl ContractStore {
+    pub(crate) fn today(self) -> NaiveDate {
+        (self.current_date)()
+    }
+
     pub(crate) fn uses_mock_data(self) -> bool {
         (self.mock_mode)()
     }

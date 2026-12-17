@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     components::{
         icons::{CopyCheckIcon, CopyIcon},
-        Button, ButtonVariant, Select, SelectOption, Textarea,
+        Button, ButtonIcon, ButtonVariant, Divider, Select, SelectOption, Textarea,
     },
     domain::{format_date, Details, Document, DocumentType},
     features::contracts::edit::{ContractDraft, ContractFormId, ContractStep},
@@ -160,17 +160,15 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
     let details = &draft.read().details;
 
     rsx! {
-        div { class: "CreateContract__fieldRow",
-            FormField {
-                id: "number", label: "Vertragsnummer",
-                value: details.contract_number.clone(),
-                on_change: move |value| draft.write().details.contract_number = value,
-            }
-            FormField {
-                id: "customer", label: "Kundennummer",
-                value: details.customer_number.clone(),
-                on_change: move |value| draft.write().details.customer_number = value,
-            }
+        FormField {
+            id: "number", label: "Vertragsnummer",
+            value: details.contract_number.clone(),
+            on_change: move |value| draft.write().details.contract_number = value,
+        }
+        FormField {
+            id: "customer", label: "Kundennummer",
+            value: details.customer_number.clone(),
+            on_change: move |value| draft.write().details.customer_number = value,
         }
         FormField {
             id: "contact", label: "Link oder E-Mail für Kündigung",
@@ -187,6 +185,7 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
             }
         }
         for (index, document) in details.documents.iter().enumerate() {
+            Divider {}
             {
                 let type_id = form_id.field(&format!("document-{index}-type"));
                 let doc_type = DOCUMENT_TYPES.iter().find(|(doc_type, _)| *doc_type == document.doc_type).unwrap().1;
@@ -228,7 +227,7 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
                             on_change: move |value| draft.write().details.documents[index].uploaded_at = value,
                         }
                         Button {
-                            variant: ButtonVariant::Soft,
+                            variant: ButtonVariant::IconText(ButtonIcon::Trash),
                             onclick: move |_| { draft.write().details.documents.remove(index); },
                             "Unterlage entfernen"
                         }
@@ -236,8 +235,9 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
                 }
             }
         }
+        Divider {}
         Button {
-            variant: ButtonVariant::Soft,
+            variant: ButtonVariant::IconText(ButtonIcon::Plus),
             onclick: move |_| draft.write().details.documents.push(Document {
                 id: String::new(),
                 contract_id: String::new(),

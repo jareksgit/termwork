@@ -92,7 +92,7 @@ grab.addEventListener("pointerup", (event) => {
     resetDrag();
 
     if (shouldDismiss) {
-        // A dismiss handler can keep the dialog open (for example during delete confirmation).
+        // A dismiss handler can keep the dialog open.
         // Clear the starting position once the sheet has had time to return to rest.
         clearDismissOffset = setTimeout(() => {
             if (!dialog.classList.contains("closing")) clearDismissPosition();

@@ -3,7 +3,8 @@ use dioxus::prelude::*;
 use crate::{
     app::Route,
     components::Badge,
-    domain::{format_date, Contract, Status},
+    domain::{display_date, Contract, ContractModel, Status},
+    features::contracts::store::ContractStore,
 };
 
 use super::super::components::{format_billing_amount, status_badge_variant};
@@ -17,13 +18,46 @@ fn StatusBadge(status: Status) -> Element {
 
 #[component]
 pub fn ContractCard(contract: Contract) -> Element {
-    let term = contract.current_billing_term();
-    let deadline = contract
+    let today = use_context::<ContractStore>().today();
+    let current = contract.current_billing_term(today);
+    let term = current.or_else(|| contract.billing_schedules.ordered().into_iter().next());
+    let price_label = term.map_or_else(
+        || "Preis offen".to_string(),
+        |term| {
+            if current.is_none() {
+                format!("{} · geplant", term.billing_cycle.label())
+            } else {
+                term.billing_cycle.label().to_string()
+            }
+        },
+    );
+    let dates = contract
         .term_deadlines
-        .cancellation_deadline
-        .as_deref()
-        .map(format_date)
-        .unwrap_or_else(|| "Keine Frist hinterlegt".to_string());
+        .calculate(today, contract.basics.status);
+    let deadline = dates
+        .upcoming(today)
+        .map(|event| format!("{} · {}", event.kind.label(), display_date(event.date)))
+        .unwrap_or_else(|| {
+            if contract.basics.status == Status::Ended {
+                "Vertrag beendet".to_string()
+            } else if let Some(end) = dates.final_end.filter(|date| *date < today) {
+                format!("Vertragsende · {}", display_date(end))
+            } else if contract.basics.status == Status::Cancelled {
+                "Gekündigt · Ende unbekannt".to_string()
+            } else if dates.deadline.is_some_and(|date| date < today) {
+                "Kündigungstermin verstrichen".to_string()
+            } else if contract.term_deadlines.model == ContractModel::OpenEnded
+                && dates.earliest_end.is_some()
+            {
+                "Flexibel kündbar".to_string()
+            } else if let Some(renewal) = dates.next_renewal {
+                format!("Verlängerung · {}", display_date(renewal))
+            } else if contract.term_deadlines.model == ContractModel::Fixed {
+                "Vertragsende unbekannt".to_string()
+            } else {
+                "Keine Frist bekannt".to_string()
+            }
+        });
 
     rsx! {
         Link {
@@ -41,12 +75,12 @@ pub fn ContractCard(contract: Contract) -> Element {
                 }
                 div { class: "ContractCard__price",
                     strong { "{term.map(format_billing_amount).unwrap_or_else(|| \"—\".to_string())}" }
-                    span { "{term.map(|item| item.billing_cycle.label()).unwrap_or(\"Preis offen\")}" }
+                    span { "{price_label}" }
                 }
             }
             div { class: "ContractCard__bottom",
                 StatusBadge { status: contract.basics.status }
-                span { class: "ContractCard__deadline", "Frist · {deadline}" }
+                span { class: "ContractCard__deadline", "{deadline}" }
             }
         }
     }

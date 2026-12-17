@@ -2,11 +2,20 @@ use dioxus::prelude::*;
 
 use crate::app::Route;
 
+use super::icons::{PlusIcon, TrashIcon};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ButtonIcon {
+    Plus,
+    Trash,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ButtonVariant {
     Primary,
     Soft,
-    DangerText,
+    Danger,
+    IconText(ButtonIcon),
     Icon,
     Floating,
     Filter,
@@ -19,12 +28,24 @@ impl ButtonVariant {
         match self {
             Self::Primary => "Button Button--primary",
             Self::Soft => "Button Button--soft",
-            Self::DangerText => "Button Button--danger-text",
+            Self::Danger => "Button Button--icon-text Button--danger",
+            Self::IconText(ButtonIcon::Plus) => "Button Button--icon-text",
+            Self::IconText(ButtonIcon::Trash) => {
+                "Button Button--icon-text Button--icon-text-danger"
+            }
             Self::Icon => "Button Button--icon",
             Self::Floating => "Button Button--floating",
             Self::Filter => "Button Button--filter",
             Self::Option => "Button Button--option",
             Self::Toast => "Button Button--toast",
+        }
+    }
+
+    fn leading_icon(self) -> Option<Element> {
+        match self {
+            Self::IconText(ButtonIcon::Plus) => Some(rsx! { PlusIcon {} }),
+            Self::Danger | Self::IconText(ButtonIcon::Trash) => Some(rsx! { TrashIcon {} }),
+            _ => None,
         }
     }
 }
@@ -53,6 +74,9 @@ pub(crate) fn Button(
                     handler.call(event);
                 }
             },
+            if let Some(icon) = variant.leading_icon() {
+                span { class: "Button__leadingIcon", aria_hidden: "true", {icon} }
+            }
             {children}
         }
     }
@@ -66,6 +90,11 @@ pub(crate) fn ButtonLink(
     children: Element,
 ) -> Element {
     rsx! {
-        Link { to, class: variant.class(), aria_label, {children} }
+        Link { to, class: variant.class(), aria_label,
+            if let Some(icon) = variant.leading_icon() {
+                span { class: "Button__leadingIcon", aria_hidden: "true", {icon} }
+            }
+            {children}
+        }
     }
 }

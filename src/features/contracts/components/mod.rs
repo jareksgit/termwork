@@ -59,14 +59,19 @@ fn FormField(
     value: String,
     #[props(default = "text")] input_type: &'static str,
     inputmode: Option<&'static str>,
+    help: Option<&'static str>,
     on_change: EventHandler<String>,
 ) -> Element {
     let id = use_context::<ContractFormId>().field(&id);
+    let help_id = format!("{id}-help");
 
     rsx! {
         div { class: "CreateContract__field",
             label { r#for: "{id}", "{label}" }
-            Input { id: "{id}", r#type: input_type, inputmode, value, on_value_change: on_change }
+            Input { id: "{id}", r#type: input_type, inputmode, value, aria_describedby: help.map(|_| help_id.clone()), on_value_change: on_change }
+            if let Some(help) = help {
+                p { id: "{help_id}", class: "ContractForm__help", "{help}" }
+            }
         }
     }
 }

@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::{
-    components::{Button, ButtonVariant, Input, ViewHeading},
+    components::{Button, ButtonVariant, Info, Input, ViewHeading},
     domain::{categories, Contract},
     features::contracts::store::ContractStore,
 };
@@ -73,10 +73,10 @@ pub(crate) fn ContractsListView() -> Element {
                 }
             }
             if filtered.is_empty() {
-                div { class: "ContractsListView__empty",
-                    span { class: "ContractsListView__emptyIcon", "⌕" }
-                    strong { "Keine Verträge gefunden" }
-                    span { "Passe deine Suche oder Kategorie an." }
+                Info {
+                    icon: rsx! { "⌕" },
+                    headline: "Keine Verträge gefunden",
+                    description: "Passe deine Suche oder Kategorie an.",
                 }
             } else {
                 div { class: "ContractsListView__contractList",
