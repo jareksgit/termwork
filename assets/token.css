@@ -1,3 +1,4 @@
+:root,
 .AppShell {
   color-scheme: light dark;
 
@@ -12,7 +13,7 @@
   --color-text-disabled: light-dark(#74756d, #77786f);
   --color-border: light-dark(rgb(25 26 23 / 7%), rgb(255 255 255 / 8%));
   --color-control-border: light-dark(#85867d, #66675f);
-  --color-sheet-grab: light-dark(#dcdcd6, #4a4b46);
+  --color-sheet-grab: light-dark(#92938b, #73746c);
   --color-scrim: light-dark(rgb(15 16 13 / 45%), rgb(0 0 0 / 65%));
   --color-fixed-dark: #10110f;
   --color-fixed-light: #ffffff;
@@ -37,8 +38,8 @@
   --color-danger-subtle: light-dark(#fcebea, #442725);
   --color-badge-contrast-text: light-dark(#000000, #ffffff);
   --color-badge-contrast-background: light-dark(#ffffff, #000000);
-  --color-hero-muted: light-dark(#c3c4bd, #a5a69e);
-  --color-hero-art: light-dark(rgb(255 255 255 / 10%), rgb(255 255 255 / 7%));
+  --color-hero-muted: light-dark(#c3c4bd, #62635d);
+  --color-hero-art: light-dark(rgb(255 255 255 / 10%), rgb(23 24 21 / 7%));
 
   /* Typografie */
   --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -102,7 +103,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
 
-  background: var(--color-canvas);
+  background-color: var(--color-canvas);
   color: var(--color-text);
   font: var(--weight-regular) var(--text-md) / var(--leading-normal) var(--font-sans);
 }
@@ -116,6 +117,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root,
   .AppShell {
     --duration-fast: 0ms;
     --duration-normal: 0ms;

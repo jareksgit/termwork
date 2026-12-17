@@ -11,7 +11,10 @@ pub fn Dialog(
     on_close_animation_end: EventHandler<()>,
 ) -> Element {
     let dialog_id = format!("{title_id}-dialog");
-    let show_modal = format!("document.getElementById({dialog_id:?})?.showModal();");
+    let mount_dialog = format!(
+        "const dialog = document.getElementById({dialog_id:?});\n{}",
+        include_str!("dialog_drag.js")
+    );
 
     rsx! {
         dialog {
@@ -20,7 +23,7 @@ pub fn Dialog(
             aria_modal: "true",
             aria_labelledby: title_id,
             onmounted: move |_| {
-                document::eval(&show_modal);
+                document::eval(&mount_dialog);
             },
             onkeydown: move |event| {
                 if event.key() == Key::Escape {
@@ -44,8 +47,13 @@ pub fn Dialog(
                 header {
                     tabindex: "-1",
                     autofocus: true,
-                    div { class: "Dialog__grab",
-                        span { class: "Dialog__grabHandle" }
+                    button {
+                        class: "Dialog__grab",
+                        r#type: "button",
+                        aria_label: "Dialog schließen",
+                        disabled: is_closing,
+                        onclick: move |_| on_dismiss.call(()),
+                        span { class: "Dialog__grabHandle", aria_hidden: "true" }
                     }
                     {header}
                 }
