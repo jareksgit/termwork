@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    components::{Badge, BadgeVariant, Input, Radio, SegmentControl, SegmentOption},
+    components::{Badge, BadgeVariant, Input, SegmentControl, SegmentOption},
     domain::{categories, Basics, Category, Status},
     features::contracts::edit::{ContractDraft, ContractFormId, ContractStep},
 };
@@ -128,27 +128,23 @@ pub(in crate::features::contracts) fn FormBasics(mut draft: Signal<ContractDraft
                 on_value_change: move |value| draft.write().basics.provider_name = value,
             }
         }
-        fieldset { class: "CreateContract__categories",
-            legend { "Kategorie *" }
-            div { id: "{category_id}", class: "CreateContract__categoryOptions",
-                for category in options {
-                    label {
-                        key: "{category.id}",
-                        class: "CreateContract__category",
-                        span {
-                            span { aria_hidden: "true", "{category.icon} " }
-                            "{category.name}"
-                        }
-                        Radio {
-                            name: "category",
-                            value: "{category.id}",
-                            checked: selected_id == Some(category.id.as_str()),
-                            required: true,
-                            on_value_change: move |_| draft.write().basics.category = Some(category.clone()),
-                        }
-                    }
+        SegmentControl {
+            id: category_id,
+            label: "Kategorie *",
+            value: selected_id.unwrap_or_default(),
+            required: true,
+            options: options.iter().map(|category| SegmentOption {
+                value: category.id.clone(),
+                label: rsx! {
+                    span { aria_hidden: "true", "{category.icon} " }
+                    "{category.name}"
+                },
+            }).collect(),
+            on_value_change: move |value: String| {
+                if let Some(category) = options.iter().find(|category| category.id == value) {
+                    draft.write().basics.category = Some(category.clone());
                 }
-            }
+            },
         }
         SegmentControl {
             id: status_id,

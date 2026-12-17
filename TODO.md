@@ -72,10 +72,16 @@ Done
 - [x]   Empty data platzhalter
 - [x]   Preise bis datum leer (oder was anderes) wenn ohne neuerung
 - [x]   Fieldset anders darstellen
+- [x]   SegmentControl und Kategorien
+- [x]   Sections sauberer auflösen in details
 
 Todo
-- [ ]   SegmentControl und Kategorien
-
+- [ ]   Komponente für MONATLICHE FIXKOSTEN
+- [ ]   Komponente für Nächste Frist
+- [ ]   Komponente für ↗ Jahresbudget
+- [ ]   Komponente für Anstehende Fristen
+- [ ]   Komponente für 12-Monats-Kostenvorschau
+- [ ]   Komponente für Tabs
 
 Later
 - [ ]   dioxus-i18n
@@ -87,6 +93,4 @@ Later
 - [ ]   Währung wird künftig in den Settings
 - [ ]   Email bei Anbietern hinterlegen.
         Eingang gescannt und in app hinterlegt
-- [ ]   Sections sauberer auflösen in details
 - [ ]   Dialog mit form andere Farbe?
-- [ ]   Analytics Seite mit 12-Monats-Kostenvorschau

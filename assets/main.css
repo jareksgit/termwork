@@ -565,7 +565,6 @@ a {
 }
 
 .SegmentControl {
-  container-type: inline-size;
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -586,8 +585,49 @@ a {
 }
 
 .SegmentControl__segments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2);
+}
+
+.SegmentControl__segment {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  min-inline-size: 0;
+  min-height: var(--touch-target);
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.SegmentControl__label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.SegmentControl__segment .Radio {
+  position: absolute;
+  inset-inline-end: var(--space-2);
+  opacity: 0;
+}
+
+.SegmentControl__segment:has(.Radio:checked) {
+  border-color: var(--color-action);
+  background: var(--color-surface);
+}
+
+.SegmentControl__segment:has(.Radio:focus-visible) {
+  outline: var(--focus-width) solid var(--color-action);
+  outline-offset: var(--focus-offset);
+}
+
+.SegmentControl__segments[data-layout="inline"] {
+  display: flex;
+  flex-wrap: nowrap;
   gap: var(--space-1);
   padding: var(--segment-padding);
   border: var(--border-width) solid var(--color-border);
@@ -595,7 +635,7 @@ a {
   background: var(--color-canvas);
 }
 
-.SegmentControl__segment,
+.SegmentControl__segments[data-layout="inline"] .SegmentControl__segment,
 .MultiInput__pair > .Select {
   min-block-size: calc(var(--touch-target) - 2 * (var(--segment-padding) + var(--border-width)));
   padding: var(--space-1);
@@ -605,43 +645,28 @@ a {
   cursor: pointer;
 }
 
-.SegmentControl__segment {
-  position: relative;
+.SegmentControl__segments[data-layout="inline"] .SegmentControl__segment {
   display: grid;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   place-items: center;
-  min-inline-size: 0;
+  min-inline-size: max-content;
   text-align: center;
+  white-space: nowrap;
 }
 
-.SegmentControl__segment .Radio {
-  position: absolute;
-  opacity: 0;
-}
-
-.SegmentControl__segment:hover {
+.SegmentControl__segments[data-layout="inline"] .SegmentControl__segment:hover {
   background: var(--color-surface-subtle);
 }
 
-.SegmentControl__segment:has(.Radio:checked) {
+.SegmentControl__segments[data-layout="inline"] .SegmentControl__segment:has(.Radio:checked) {
   border-color: var(--color-action);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
 
-.SegmentControl__segment:has(.Radio:focus-visible) {
-  outline: var(--focus-width) solid var(--color-action);
-  outline-offset: var(--focus-offset);
-}
-
-@container (max-width: 21rem) {
-  .SegmentControl__segment {
-    flex-basis: calc(50% - var(--space-1));
-  }
-}
-
 @media (forced-colors: active) {
-  .SegmentControl__segment:has(.Radio:checked) {
+  .SegmentControl__segment:has(.Radio:checked),
+  .SegmentControl__segments[data-layout="inline"] .SegmentControl__segment:has(.Radio:checked) {
     border-color: Highlight;
   }
 }
@@ -1402,53 +1427,10 @@ a {
 }
 
 .CreateContract__field label,
-.CreateContract__categories legend,
 .MultiInput > label {
   color: var(--color-text-secondary);
   font-size: 0.73rem;
   font-weight: 650;
-}
-
-.CreateContract__categories {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.CreateContract__categories legend {
-  margin-bottom: 0.35rem;
-  padding: 0;
-}
-
-.CreateContract__categoryOptions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  gap: var(--space-2);
-}
-
-.CreateContract__category {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: var(--touch-target);
-  padding: var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-canvas);
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
-.CreateContract__category .Radio {
-  position: absolute;
-  inset-inline-end: var(--space-2);
-  opacity: 0;
-}
-
-.CreateContract__category:has(.Radio:focus-visible) {
-  outline: var(--focus-width) solid var(--color-action);
-  outline-offset: var(--focus-offset);
 }
 
 .Radio {
@@ -1478,17 +1460,6 @@ a {
   .Radio,
   .Radio:checked {
     appearance: auto;
-  }
-}
-
-.CreateContract__category:has(input:checked) {
-  border-color: var(--color-action);
-  background: var(--color-surface);
-}
-
-@media (forced-colors: active) {
-  .CreateContract__category:has(.Radio:checked) {
-    border-color: Highlight;
   }
 }
 
