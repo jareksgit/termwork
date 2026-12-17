@@ -257,16 +257,15 @@ impl Contract {
     pub fn current_billing_term(&self, today: NaiveDate) -> Option<&BillingSchedule> {
         self.billing_schedules.current_at(today)
     }
-
-    pub fn monthly_cost_cents(&self, today: NaiveDate) -> u64 {
-        self.current_billing_term(today)
-            .map(|term| term.billing_cycle.monthly_cents(term.amount_cents))
-            .unwrap_or_default()
-    }
 }
 
-pub fn format_euro(cents: u64) -> String {
-    format!("€ {},{:02}", cents / 100, cents % 100)
+pub fn format_euro(cents: impl Into<u128>) -> String {
+    format!("€ {}", format_decimal_amount(cents))
+}
+
+pub fn format_decimal_amount(cents: impl Into<u128>) -> String {
+    let cents = cents.into();
+    format!("{},{:02}", cents / 100, cents % 100)
 }
 
 pub fn format_date(value: &str) -> String {
@@ -317,7 +316,7 @@ mod tests {
     fn normalizes_billing_cycles_to_monthly_cents() {
         assert_eq!(BillingCycle::Quarterly.monthly_cents(3000), 1000);
         assert_eq!(BillingCycle::Yearly.monthly_cents(12000), 1000);
-        assert_eq!(format_euro(12345), "€ 123,45");
+        assert_eq!(format_euro(12345u64), "€ 123,45");
         assert_eq!(format_date("2026-12-26"), "26.12.2026");
     }
 

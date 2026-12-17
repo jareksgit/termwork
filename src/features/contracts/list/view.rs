@@ -1,19 +1,18 @@
 use dioxus::prelude::*;
 
 use crate::{
-    components::{Button, ButtonVariant, Info, Input, ViewHeading},
-    domain::{categories, Contract},
+    components::{Info, Input, ViewHeading},
+    domain::Contract,
     features::contracts::store::ContractStore,
 };
 
-use super::ContractCard;
+use super::{category_tabs::ContractCategoryTabs, ContractCard};
 
 #[component]
 pub(crate) fn ContractsListView() -> Element {
     let all_contracts = use_context::<ContractStore>().list();
     let mut query = use_signal(String::new);
     let mut selected_category = use_signal(|| "all".to_string());
-    let categories = categories();
     let filtered: Vec<Contract> = all_contracts
         .iter()
         .filter(|contract| {
@@ -53,24 +52,9 @@ pub(crate) fn ContractsListView() -> Element {
                     on_value_change: move |value| query.set(value),
                 }
             }
-            div { class: "ContractsListView__categoryFilters",
-                Button {
-                    variant: ButtonVariant::Filter,
-                    aria_pressed: selected_category() == "all",
-                    onclick: move |_| selected_category.set("all".to_string()),
-                    "Alle"
-                }
-                for category in categories.iter() {
-                    Button {
-                        variant: ButtonVariant::Filter,
-                        aria_pressed: selected_category() == category.id,
-                        onclick: {
-                            let id = category.id.clone();
-                            move |_| selected_category.set(id.clone())
-                        },
-                        "{category.icon} {category.name}"
-                    }
-                }
+            ContractCategoryTabs {
+                selected_category: selected_category(),
+                on_category_change: move |category| selected_category.set(category),
             }
             if filtered.is_empty() {
                 Info {

@@ -1,3 +1,4 @@
+mod category_tabs;
 mod contract_card;
 mod view;
 

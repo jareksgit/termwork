@@ -74,14 +74,15 @@ Done
 - [x]   Fieldset anders darstellen
 - [x]   SegmentControl und Kategorien
 - [x]   Sections sauberer auflösen in details
+- [x]   Komponente für MONATLICHE FIXKOSTEN
+- [x]   Komponente für Nächste Frist
+- [x]   Komponente für ↗ Jahresbudget
+- [x]   Komponente für Anstehende Fristen
+- [x]   Komponente für Tabs
 
 Todo
-- [ ]   Komponente für MONATLICHE FIXKOSTEN
-- [ ]   Komponente für Nächste Frist
-- [ ]   Komponente für ↗ Jahresbudget
-- [ ]   Komponente für Anstehende Fristen
-- [ ]   Komponente für 12-Monats-Kostenvorschau
-- [ ]   Komponente für Tabs
+- [x]   Komponente für 12-Monats-Kostenvorschau
+- [ ]   Kosten + Preisstufe Headlines
 
 Later
 - [ ]   dioxus-i18n

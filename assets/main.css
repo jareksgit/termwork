@@ -207,8 +207,7 @@ a {
 .ContractCard__top,
 .ContractCard__bottom,
 .AnalyticsView__breakdownHeading,
-.AnalyticsView__summaryRow,
-.DashboardView__heroFoot {
+.MonthlyFixedCostsCard__footer {
   display: flex;
   align-items: center;
 }
@@ -287,7 +286,7 @@ a {
   font-size: 0.85rem;
 }
 
-.DashboardView__hero {
+.MonthlyFixedCostsCard {
   position: relative;
   overflow: hidden;
   min-height: 190px;
@@ -298,18 +297,14 @@ a {
   box-shadow: var(--shadow-float);
 }
 
-.DashboardView__heroKicker,
-.AnalyticsView__eyebrow {
+.MonthlyFixedCostsCard__label {
   font-size: 0.66rem;
   font-weight: var(--weight-bold);
   letter-spacing: 0.11em;
-}
-
-.DashboardView__heroKicker {
   color: var(--color-hero-muted);
 }
 
-.DashboardView__heroTotal {
+.MonthlyFixedCostsCard__total {
   margin: 0.65rem 0 0.45rem;
   font-size: clamp(2.4rem, 11vw, 3.3rem);
   font-weight: var(--weight-bold);
@@ -317,7 +312,7 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.DashboardView__heroFoot {
+.MonthlyFixedCostsCard__footer {
   position: relative;
   z-index: 1;
   gap: 0.45rem;
@@ -325,18 +320,26 @@ a {
   font-size: 0.72rem;
 }
 
-.DashboardView__liveIndicator {
+.MonthlyFixedCostsCard__annualTotal {
+  position: relative;
+  z-index: 1;
+  margin-top: 0.45rem;
+  color: var(--color-hero-muted);
+  font-size: 0.72rem;
+}
+
+.MonthlyFixedCostsCard__indicator {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--color-success);
 }
 
-.DashboardView__heroDivider {
+.MonthlyFixedCostsCard__divider {
   opacity: 0.5;
 }
 
-.DashboardView__heroArt {
+.MonthlyFixedCostsCard__art {
   position: absolute;
   right: 1.1rem;
   bottom: -3rem;
@@ -358,7 +361,7 @@ a {
 .MetricCard,
 .ContractCard,
 .AnalyticsView__panel,
-.DashboardView__deadline {
+.UpcomingDeadlines__card {
   border: var(--border-width) solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
@@ -428,7 +431,7 @@ a {
   white-space: nowrap;
 }
 
-.DashboardView__deadline {
+.UpcomingDeadlines__card {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -436,7 +439,7 @@ a {
   border-radius: var(--radius-lg);
 }
 
-.DashboardView__deadlineSymbol {
+.UpcomingDeadlines__symbol {
   width: 40px;
   height: 40px;
   display: grid;
@@ -448,7 +451,7 @@ a {
   font-weight: 800;
 }
 
-.DashboardView__deadline div {
+.UpcomingDeadlines__card div {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -456,28 +459,25 @@ a {
   min-width: 0;
 }
 
-.DashboardView__deadline strong {
+.UpcomingDeadlines__card strong {
   overflow: hidden;
   font-size: 0.85rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.DashboardView__deadline div span {
+.UpcomingDeadlines__card div span {
   color: var(--color-text-muted);
   font-size: 0.7rem;
 }
 
-.DashboardView__cardArrow {
+.UpcomingDeadlines__arrow {
   color: var(--color-text-muted);
 }
 
-:is(.DashboardView__contractList, .ContractsListView__contractList) {
+.ContractsListView__contractList {
   display: grid;
   gap: 0.65rem;
-}
-
-.ContractsListView__contractList {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
 }
 
@@ -1024,7 +1024,7 @@ a {
   font-size: 0.8rem;
 }
 
-.ContractsListView__categoryFilters {
+.ContractCategoryTabs {
   display: flex;
   gap: 0.45rem;
   overflow-x: auto;
@@ -1033,7 +1033,7 @@ a {
   scrollbar-width: none;
 }
 
-.ContractsListView__categoryFilters::-webkit-scrollbar {
+.ContractCategoryTabs::-webkit-scrollbar {
   display: none;
 }
 
@@ -1095,12 +1095,6 @@ a {
   margin: 0 0 0.85rem;
   padding: var(--space-4);
   border-radius: var(--radius-lg);
-}
-
-.AnalyticsView__total .AnalyticsView__eyebrow {
-  display: block;
-  margin-bottom: 0.35rem;
-  color: var(--color-text-muted);
 }
 
 .ContractDetails {
@@ -1591,28 +1585,6 @@ a {
   font-weight: var(--weight-semibold);
 }
 
-.AnalyticsView__total {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin-bottom: 1.2rem;
-  padding: 1.2rem;
-  border-radius: var(--radius-xl);
-  background: var(--color-surface-subtle);
-}
-
-.AnalyticsView__total strong {
-  font-size: 2rem;
-  letter-spacing: -0.06em;
-  font-variant-numeric: tabular-nums;
-}
-
-.AnalyticsView__total > span:last-child {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-}
-
 .AnalyticsView__categoryBreakdown {
   margin-bottom: var(--space-4);
 }
@@ -1634,7 +1606,7 @@ a {
 }
 
 .AnalyticsView__progressTrack {
-  height: 7px;
+  height: 0.75rem;
   overflow: hidden;
   border-radius: var(--radius-full);
   background: var(--color-surface-subtle);
@@ -1645,25 +1617,130 @@ a {
   border-radius: inherit;
 }
 
-.AnalyticsView__summaryRow {
+.CostForecastChart__panel {
+  container: cost-forecast / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.CostForecastChart__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.65rem 0;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.CostForecastChart__summaryLabel {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.CostForecastChart__total {
+  display: block;
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.CostForecastChart__summary .Select {
+  width: auto;
+  min-width: 5rem;
+}
+
+.CostForecastChart__months {
+  --forecast-bar-height: 7rem;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  flex: 1;
+  gap: var(--space-4) var(--space-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.CostForecastChart__months--wideAmounts {
+  --forecast-bar-height: 5.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.CostForecastChart__month {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  text-align: center;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.CostForecastChart__column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: calc(var(--forecast-bar-height) + 1.8rem);
   border-bottom: var(--border-width) solid var(--color-border);
-  font-size: 0.73rem;
 }
 
-.AnalyticsView__summaryRow:first-child {
-  padding-top: 0;
+.CostForecastChart__monthLabel {
+  padding-top: var(--space-1);
+  color: var(--color-text-secondary);
 }
 
-.AnalyticsView__summaryRow:last-child {
-  padding-bottom: 0;
-  border: 0;
+.CostForecastChart__amount {
+  inline-size: max-content;
+  max-inline-size: calc(100% + var(--space-1));
+  font-size: 0.65rem;
+  letter-spacing: -0.015em;
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
 }
 
-.AnalyticsView__summaryRow strong {
-  white-space: nowrap;
+.CostForecastChart__bar {
+  flex-shrink: 0;
+  inline-size: min(100%, 2.25rem);
+  min-block-size: 1px;
+  border-radius: 0.3rem 0.3rem 0 0;
+  background: var(--color-accent);
+}
+
+.CostForecastChart__notes {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.CostForecastChart__notes p {
+  margin: 0;
+}
+
+@container cost-forecast (min-width: 30rem) {
+  .CostForecastChart__months {
+    --forecast-bar-height: 13rem;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+@container cost-forecast (min-width: 24rem) {
+  .CostForecastChart__months--wideAmounts {
+    --forecast-bar-height: 7rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@container cost-forecast (min-width: 35rem) {
+  .CostForecastChart__months--wideAmounts {
+    --forecast-bar-height: 13rem;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 48rem) {
@@ -1824,9 +1901,9 @@ a {
   }
 
   :is(.DashboardView, .AnalyticsView) > .ViewHeading,
-  .DashboardView__hero,
+  .MonthlyFixedCostsCard,
   .DashboardView__metrics,
-  .AnalyticsView__total {
+  .DashboardView__section {
     grid-column: 1 / -1;
     margin: 0;
   }
@@ -1836,16 +1913,30 @@ a {
     min-inline-size: 0;
   }
 
-  .DashboardView__sectionHeading {
-    align-items: start;
-    min-block-size: 2.5rem;
+  .AnalyticsView > .AnalyticsView__section {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    align-self: stretch;
+    row-gap: var(--space-3);
+  }
+
+  .AnalyticsView__section > .AnalyticsView__sectionHeading,
+  .AnalyticsView__section > .AnalyticsView__panel {
+    margin: 0;
+  }
+
+  .AnalyticsView__categoryPanel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
 
   .ContractsListView__search {
     max-inline-size: 36rem;
   }
 
-  .ContractsListView__categoryFilters {
+  .ContractCategoryTabs {
     flex-wrap: wrap;
   }
 }
@@ -1855,7 +1946,7 @@ a {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
 
-  .DashboardView__hero,
+  .DashboardView > .MonthlyFixedCostsCard,
   .DashboardView__metrics {
     grid-column: auto;
     align-self: stretch;
@@ -1867,7 +1958,7 @@ a {
 }
 
 @media (max-width: 370px) {
-  .DashboardView__heroFoot {
+  .MonthlyFixedCostsCard__footer {
     flex-wrap: wrap;
   }
 

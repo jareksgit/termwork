@@ -1,11 +1,12 @@
 use dioxus::prelude::*;
 
 use crate::{
-    components::{Info, ViewHeading},
+    components::ViewHeading,
     domain::{categories, format_euro, Contract, Status},
-    features::contracts::store::ContractStore,
-    features::contracts::{format_amount, monthly_euro_cents},
+    features::contracts::{monthly_euro_cents, store::ContractStore},
 };
+
+use super::{cost_forecast_chart::CostForecastChart, MonthlyFixedCostsCard};
 
 #[component]
 pub(crate) fn AnalyticsView() -> Element {
@@ -33,13 +34,11 @@ pub(crate) fn AnalyticsView() -> Element {
                 title: "Deine Auswertung".to_string(),
                 subtitle: "Kosten verstehen. Besser planen.".to_string(),
             }
-            section { class: "AnalyticsView__total",
-                span { class: "AnalyticsView__eyebrow", "MONATLICHE GESAMTKOSTEN" }
-                strong { "{format_euro(total_monthly)}" }
-                span { "entspricht {format_euro(total_monthly * 12)} pro Jahr" }
-                if has_other_currencies {
-                    span { "Nur Preise in EUR" }
-                }
+            MonthlyFixedCostsCard {
+                monthly_total: total_monthly,
+                active_count: active.len(),
+                has_other_currencies,
+                show_annual_total: true,
             }
             section { class: "AnalyticsView__section",
                 div { class: "AnalyticsView__sectionHeading",
@@ -48,7 +47,7 @@ pub(crate) fn AnalyticsView() -> Element {
                         p { "Aktive Verträge, monatlich umgerechnet" }
                     }
                 }
-                div { class: "AnalyticsView__panel",
+                div { class: "AnalyticsView__panel AnalyticsView__categoryPanel",
                     for category in categories.iter() {
                         {
                             let category_total: u64 = active
@@ -79,35 +78,7 @@ pub(crate) fn AnalyticsView() -> Element {
                     }
                 }
             }
-            section { class: "AnalyticsView__section",
-                div { class: "AnalyticsView__sectionHeading",
-                    div {
-                        h2 { "Aktive Verträge" }
-                        p { "Übersicht über deine laufenden Verpflichtungen" }
-                    }
-                }
-                if active.is_empty() {
-                    Info {
-                        headline: "Keine aktiven Verträge",
-                        description: "Sobald du aktive Verträge erfasst hast, siehst du hier ihre monatlichen Kosten.",
-                    }
-                } else {
-                    div { class: "AnalyticsView__panel",
-                        for contract in active {
-                            div { class: "AnalyticsView__summaryRow",
-                                span { "{contract.basics.category.icon} {contract.basics.provider_name}" }
-                                strong {
-                                    if let Some(schedule) = contract.current_billing_term(today) {
-                                        "{format_amount(contract.monthly_cost_cents(today), &schedule.currency)} / Monat"
-                                    } else {
-                                        "Preis offen"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            CostForecastChart { contracts, today }
         }
     }
 }

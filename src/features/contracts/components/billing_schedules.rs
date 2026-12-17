@@ -8,8 +8,8 @@ use crate::{
         SelectOption,
     },
     domain::{
-        display_date, format_date, format_euro, parse_date, BillingCycle, BillingSchedule,
-        BillingSchedules, TermDeadlines, TermDuration,
+        display_date, format_date, format_decimal_amount, format_euro, parse_date, BillingCycle,
+        BillingSchedule, BillingSchedules, TermDeadlines, TermDuration,
     },
     features::contracts::{
         edit::{ContractDraft, ContractFormId, ContractStep},
@@ -64,7 +64,7 @@ impl From<&BillingSchedules> for BillingSchedulesDraft {
                 .into_iter()
                 .map(|schedule| BillingScheduleDraft {
                     id: Some(schedule.id.clone()),
-                    amount: decimal_amount(schedule.amount_cents),
+                    amount: format_decimal_amount(schedule.amount_cents),
                     currency: schedule.currency.clone(),
                     billing_cycle: Some(schedule.billing_cycle),
                     valid_from: Some(schedule.valid_from.clone().unwrap_or_default()),
@@ -193,10 +193,6 @@ impl BillingSchedulesDraft {
     }
 }
 
-fn decimal_amount(cents: u64) -> String {
-    format!("{},{:02}", cents / 100, cents % 100)
-}
-
 fn amount_cents(value: &str) -> Option<u64> {
     let (whole, fraction) = value
         .trim()
@@ -218,11 +214,11 @@ pub(in crate::features::contracts) fn format_billing_amount(schedule: &BillingSc
     format_amount(schedule.amount_cents, &schedule.currency)
 }
 
-pub(crate) fn format_amount(cents: u64, currency: &str) -> String {
+pub(crate) fn format_amount(cents: impl Into<u128>, currency: &str) -> String {
     if currency == "EUR" {
         format_euro(cents)
     } else {
-        format!("{} {currency}", decimal_amount(cents))
+        format!("{} {currency}", format_decimal_amount(cents))
     }
 }
 
