@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     components::{Badge, BadgeVariant, Input, Radio, SegmentControl, SegmentOption},
@@ -8,7 +9,7 @@ use crate::{
 
 use super::{optional_text, ContractSectionHeading, DetailRow};
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub(in crate::features::contracts) struct BasicsDraft {
     provider_name: String,
     category: Option<Category>,

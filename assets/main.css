@@ -14,6 +14,12 @@ body {
   background-color: var(--color-canvas);
 }
 
+@media (display-mode: standalone) and (width < 48rem) {
+  :root {
+    overscroll-behavior-y: none;
+  }
+}
+
 button,
 input,
 select,
@@ -138,34 +144,20 @@ a {
   text-decoration: underline;
 }
 
-.Button--disclosure {
-  width: 100%;
-  min-height: calc(var(--touch-target) - 2 * var(--border-width));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  color: var(--color-text);
-  font-size: inherit;
-  font-weight: var(--weight-semibold);
-  text-align: left;
-  cursor: pointer;
-}
-
 .AppShell {
   --app-gutter: clamp(1rem, 3vw, 2.5rem);
+  --app-header-height: calc(4.75rem + var(--safe-top));
   min-block-size: 100vh;
   min-block-size: 100dvh;
 }
 
 .AppHeader {
   /* An opaque, viewport-aligned header gives Safari a stable status-bar tint. */
-  position: sticky;
+  position: fixed;
   z-index: var(--layer-sticky);
   inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--app-header-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -234,8 +226,12 @@ a {
 .AppShell__main {
   container: app-content / inline-size;
   min-inline-size: 0;
-  padding-block: var(--space-2) calc(6rem + var(--safe-bottom));
+  padding-block: calc(var(--app-header-height) + var(--space-2)) calc(6rem + var(--safe-bottom));
   padding-inline: calc(var(--app-gutter) + var(--safe-left)) calc(var(--app-gutter) + var(--safe-right));
+}
+
+.AppShell__main :focus-visible {
+  scroll-margin-block-start: calc(var(--app-header-height) + var(--space-2));
 }
 
 .ViewHeading {
@@ -1648,7 +1644,8 @@ a {
 
   .AppHeader {
     grid-area: header;
-    block-size: var(--app-header-height);
+    position: sticky;
+    inset-inline: auto;
     padding-block: var(--safe-top) 0;
     border-block-end: var(--border-width) solid var(--color-border);
     background: var(--color-surface);
@@ -1660,10 +1657,6 @@ a {
     max-inline-size: 90rem;
     padding-block: var(--space-6) calc(var(--space-8) + var(--safe-bottom));
     padding-inline-start: var(--app-gutter);
-  }
-
-  .AppShell__main :focus-visible {
-    scroll-margin-block-start: calc(var(--app-header-height) + var(--space-2));
   }
 
   .AppNav {

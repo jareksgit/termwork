@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     components::{MultiInput, Select, SelectOption},
@@ -15,7 +16,7 @@ const NOTICE_REFERENCES: [&str; 3] = [
     "zum Ende des Verlängerungszeitraums",
 ];
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub(in crate::features::contracts) struct TermDeadlinesDraft {
     start_date: String,
     end_date: String,

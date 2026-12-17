@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     components::{Button, ButtonVariant},
@@ -31,7 +32,7 @@ impl ContractFormId {
     }
 }
 
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub(crate) struct ContractDraft {
     pub(in crate::features::contracts) basics: BasicsDraft,
     pub(in crate::features::contracts) term_deadlines: TermDeadlinesDraft,

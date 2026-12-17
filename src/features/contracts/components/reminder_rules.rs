@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     components::{Button, ButtonVariant, Select, SelectOption},
@@ -14,10 +15,10 @@ const CHANNELS: [(ReminderChannel, &str); 3] = [
     (ReminderChannel::Ics, "ics"),
 ];
 
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub(in crate::features::contracts) struct ReminderRulesDraft(Option<Vec<ReminderRuleDraft>>);
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 struct ReminderRuleDraft {
     id: Option<String>,
     days_before_deadline: String,

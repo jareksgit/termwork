@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     components::{
@@ -21,7 +22,7 @@ const DOCUMENT_TYPES: [(DocumentType, &str); 4] = [
     (DocumentType::Other, "other"),
 ];
 
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub(in crate::features::contracts) struct DetailsDraft {
     contract_number: String,
     customer_number: String,

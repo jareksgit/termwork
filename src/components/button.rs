@@ -11,7 +11,6 @@ pub(crate) enum ButtonVariant {
     Floating,
     Filter,
     Option,
-    Disclosure,
     Toast,
 }
 
@@ -25,7 +24,6 @@ impl ButtonVariant {
             Self::Floating => "Button Button--floating",
             Self::Filter => "Button Button--filter",
             Self::Option => "Button Button--option",
-            Self::Disclosure => "Button Button--disclosure",
             Self::Toast => "Button Button--toast",
         }
     }

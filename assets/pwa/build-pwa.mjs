@@ -10,6 +10,7 @@ const output = join(target, "termwork-pwa");
 const cargoTarget = join(output, "build");
 const source = fileURLToPath(new URL("./", import.meta.url));
 const registrationMarker = "<!-- termwork-pwa-registration -->";
+const releaseMarker = "__TERMWORK_RELEASE__";
 const basePath = (process.env.TERMWORK_BASE_PATH ?? "").replace(/\/$/, "");
 if (!/^(\/[\w.-]+)*$/.test(basePath) || basePath.split("/").some(part => part === "." || part === "..")) {
     throw new Error("TERMWORK_BASE_PATH must be a URL path such as /termwork.");
@@ -43,7 +44,7 @@ try {
     const html = index
         .replace(/href="\/(assets\/favicon\.ico|manifest\.webmanifest|icons\/apple-touch-icon\.png)"/g,
             (_, path) => `href="${basePath}/${path}"`)
-        .replace(registrationMarker, `<script src="${basePath}/register-pwa.js" defer></script>`);
+        .replace(registrationMarker, `<script src="${basePath}/register-pwa.js" data-release="${releaseMarker}" defer></script>`);
     await writeFile(indexPath, html);
     await copyFile(join(source, "register.js"), join(publicDir, "register-pwa.js"));
 
@@ -70,8 +71,14 @@ try {
     }));
 
     const worker = await readFile(join(source, "service-worker.js"), "utf8");
+    // Hash the unversioned release first, then include its ID in the HTML and
+    // recalculate the HTML integrity so the browser verifies the actual bytes.
+    const version = createHash("sha256").update(JSON.stringify(precache)).update(worker).digest("hex").slice(0, 20);
+    const versionedHtml = html.replace(releaseMarker, version);
+    await writeFile(indexPath, versionedHtml);
+    const indexEntry = precache.find(([path]) => path === "index.html");
+    indexEntry[1] = "sha256-" + createHash("sha256").update(versionedHtml).digest("base64");
     const entries = JSON.stringify(precache);
-    const version = createHash("sha256").update(entries).update(worker).digest("hex").slice(0, 20);
     await writeFile(join(publicDir, "sw.js"),
         `const version = ${JSON.stringify(version)};\nconst precache = ${entries};\n\n${worker}`);
 

@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     components::{Badge, BadgeVariant, Button, ButtonVariant, MultiInput, SelectOption},
@@ -15,10 +16,10 @@ const CYCLES: [(BillingCycle, &str); 4] = [
     (BillingCycle::Yearly, "yearly"),
 ];
 
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub(in crate::features::contracts) struct BillingSchedulesDraft(Vec<BillingScheduleDraft>);
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 struct BillingScheduleDraft {
     id: Option<String>,
     amount: String,

@@ -31,10 +31,14 @@ sets this from the Pages configuration. Serve existing files directly and use
 (`Cache-Control: no-cache`).
 
 Open the deployed app online once to prepare offline access. Each new service
-worker caches and verifies its entire release before it can activate. Close
-all open Termwork tabs and installed app windows, then reopen Termwork to use
-the update. The service worker caches application files. Contract data stays
-in the app's local storage.
+worker caches and verifies its entire release before it activates. The app
+checks for updates on launch, when it returns to the foreground, and after
+reconnecting. Once a release is ready, an open app reloads automatically when
+it is visible and no dialog is open. Older release files stay available to
+pages that are still using them. Contract data stays in local storage and
+unsaved new-contract drafts survive reloads in the window's session storage.
+An app window running a release from before automatic updates were introduced
+may need to be reopened once after the new worker activates.
 
 ## Structure
 

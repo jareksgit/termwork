@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use dioxus_sdk_storage::{LocalStorage, StorageBacking};
+use dioxus_sdk_storage::{use_storage, LocalStorage, SessionStorage, StorageBacking};
 
 use crate::domain::Contract;
 
@@ -8,6 +8,8 @@ use super::{edit::ContractDraft, mock::seed_contracts};
 const CONTRACTS_KEY: &str = "termwork.contracts.v1";
 const MOCK_MODE_KEY: &str = "termwork.use-mock-data.v1";
 const CONFIRM_DELETE_KEY: &str = "termwork.confirm-delete.v1";
+const DRAFT_KEY: &str = "termwork.contract-draft.v1";
+const MOCK_DRAFT_KEY: &str = "termwork.mock-contract-draft.v1";
 
 #[derive(Clone, Copy)]
 pub(crate) struct ContractStore {
@@ -36,8 +38,10 @@ pub(crate) fn use_contract_store_provider() {
         }
     });
     let mock_contracts = use_signal(seed_contracts);
-    let saved_draft = use_signal(ContractDraft::default);
-    let mock_draft = use_signal(ContractDraft::default);
+    let saved_draft =
+        use_storage::<SessionStorage, _>(DRAFT_KEY.to_string(), ContractDraft::default);
+    let mock_draft =
+        use_storage::<SessionStorage, _>(MOCK_DRAFT_KEY.to_string(), ContractDraft::default);
 
     use_context_provider(|| ContractStore {
         mock_mode,

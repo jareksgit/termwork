@@ -52,6 +52,12 @@ Done
 - [x]   refactor detail view und form view -> gemeinsame Komponenten
 - [x]   multi_input -> input mit select zusammen tage / monate
 - [x]   segment_control -> status -> badges sollen darin verwendet werden
+- [x]   Details mit edit button
+- [x]   Views refactor, so das Dialog in View vorhanden ist
+- [x]   Dialog mit settings
+- [x]   Mock modus ohne zu persistieren wenn neue daten eingeben werden
+- [x]   dioxus-sdk-storage
+- [ ]   PWA
 
 Todo
 - [x]   Details mit edit button
@@ -59,6 +65,11 @@ Todo
 - [x]   Dialog mit settings
 - [x]   Mock modus ohne zu persistieren wenn neue daten eingeben werden
 - [x]   dioxus-sdk-storage
+- [ ]   Abo improvement mit Kündigungsfrist 
+        (grad unverständlich und nicht funktional)
+- [ ]   Empty data platzhalter
+- [ ]   Preise bis datum leer (oder was anderes) wenn ohne neuerung
+- [x]   Disclosure löschen
 
 Later
 - [ ]   dioxus-i18n
