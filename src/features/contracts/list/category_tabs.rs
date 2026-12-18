@@ -1,8 +1,9 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 use crate::{
     components::{Button, ButtonVariant},
-    domain::categories,
+    features::contracts::models::categories,
 };
 
 #[component]
@@ -16,15 +17,20 @@ pub(super) fn ContractCategoryTabs(
                 variant: ButtonVariant::Filter,
                 aria_pressed: selected_category == "all",
                 onclick: move |_| on_category_change.call("all".to_string()),
-                "Alle"
+                {t!("all")}
             }
             for category in categories() {
-                Button {
-                    key: "{category.id}",
-                    variant: ButtonVariant::Filter,
-                    aria_pressed: selected_category == category.id,
-                    onclick: move |_| on_category_change.call(category.id.clone()),
-                    "{category.icon} {category.name}"
+                {
+                    let name = category.display_name();
+                    rsx! {
+                        Button {
+                            key: "{category.id}",
+                            variant: ButtonVariant::Filter,
+                            aria_pressed: selected_category == category.id,
+                            onclick: move |_| on_category_change.call(category.id.clone()),
+                            "{category.icon} {name}"
+                        }
+                    }
                 }
             }
         }

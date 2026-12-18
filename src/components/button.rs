@@ -54,6 +54,7 @@ impl ButtonVariant {
 pub(crate) fn Button(
     variant: ButtonVariant,
     #[props(default)] submit: bool,
+    #[props(default)] disabled: bool,
     #[props(into)] form: Option<String>,
     #[props(into)] aria_label: Option<String>,
     aria_pressed: Option<bool>,
@@ -65,6 +66,7 @@ pub(crate) fn Button(
         button {
             class: variant.class(),
             r#type: if submit { "submit" } else { "button" },
+            disabled,
             form,
             aria_label,
             aria_pressed: aria_pressed.map(|pressed| pressed.to_string()),

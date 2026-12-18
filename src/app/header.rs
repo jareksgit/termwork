@@ -1,11 +1,9 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 use crate::{
     app::Route,
-    components::{
-        icons::{BellIcon, SettingsIcon},
-        Button, ButtonLink, ButtonVariant,
-    },
+    components::{icons::SettingsIcon, ButtonLink, ButtonVariant},
 };
 
 #[component]
@@ -20,19 +18,14 @@ pub fn AppHeader() -> Element {
                 }
                 div { class: "AppHeader__brandCopy",
                     strong { "termwork" }
-                    span { "Verträge im Blick" }
+                    span { {t!("app-tagline")} }
                 }
             }
             div { class: "AppHeader__actions",
-                Button {
-                    variant: ButtonVariant::Icon,
-                    aria_label: "Benachrichtigungen",
-                    BellIcon {}
-                }
                 ButtonLink {
                     to: Route::Settings {},
                     variant: ButtonVariant::Icon,
-                    aria_label: "Einstellungen",
+                    aria_label: t!("settings"),
                     SettingsIcon {}
                 }
             }

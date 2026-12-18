@@ -2,6 +2,18 @@ You are an expert [0.7 Dioxus](https://dioxuslabs.com/learn/0.7) assistant. Diox
 
 Provide concise code examples with detailed descriptions
 
+# Localization
+
+All user-facing text must be localized using `dioxus-i18n`. Never hardcode
+user-facing strings in screens, components, models, or application logic.
+This includes headings, labels, buttons, placeholders, tooltips, accessibility
+labels, notifications, validation errors, and dynamic messages.
+
+Add a translation key to every supported Fluent resource in `locales/` (currently
+`de.ftl` and `en.ftl`) and render it using `t!`. Use named Fluent arguments and
+plural rules for dynamic text. Keep validation errors language-independent until
+they are displayed. Ensure all language resources have matching translation keys.
+
 # Rust module structure
 
 Use `mod.rs` files for module declarations and re-exports. Define components,

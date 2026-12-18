@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 #[component]
 pub(crate) fn Toggle(
@@ -22,7 +23,7 @@ pub(crate) fn Toggle(
                 span { class: "Toggle__track",
                     span { class: "Toggle__thumb" }
                 }
-                span { class: "Toggle__state", if value { "An" } else { "Aus" } }
+                span { class: "Toggle__state", if value { {t!("on")} } else { {t!("off")} } }
             }
         }
     }

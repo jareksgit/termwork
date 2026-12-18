@@ -1,6 +1,5 @@
 mod app;
 mod components;
-mod domain;
 mod features;
 
 fn main() {

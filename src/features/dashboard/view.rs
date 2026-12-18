@@ -1,11 +1,15 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 use crate::{
+    app::AppContext,
     components::ViewHeading,
-    domain::{Contract, Status},
     features::{
         analytics::MonthlyFixedCostsCard,
-        contracts::{monthly_euro_cents, store::ContractStore},
+        contracts::{
+            models::{monthly_cents, Contract, Status},
+            store::ContractStore,
+        },
     },
 };
 
@@ -16,6 +20,7 @@ use super::{
 
 #[component]
 pub(crate) fn DashboardView() -> Element {
+    let currency = use_context::<AppContext>().currency().as_str();
     let store = use_context::<ContractStore>();
     let today = store.today();
     let contracts = store.list();
@@ -26,12 +31,12 @@ pub(crate) fn DashboardView() -> Element {
     let active_count = active.len();
     let monthly_total: u64 = active
         .iter()
-        .map(|contract| monthly_euro_cents(contract, today))
+        .map(|contract| monthly_cents(contract, today, currency))
         .sum();
     let has_other_currencies = active.iter().any(|contract| {
         contract
             .current_billing_term(today)
-            .is_some_and(|term| term.currency != "EUR")
+            .is_some_and(|term| term.currency != currency)
     });
     let next_deadline = contracts
         .into_iter()
@@ -47,10 +52,11 @@ pub(crate) fn DashboardView() -> Element {
     rsx! {
         div { class: "DashboardView",
             ViewHeading {
-                title: "Deine Verträge".to_string(),
-                subtitle: "Alles Wichtige. Klar sortiert.".to_string(),
+                title: t!("dashboard-title"),
+                subtitle: t!("dashboard-subtitle"),
             }
             MonthlyFixedCostsCard {
+                currency: currency.to_string(),
                 monthly_total,
                 active_count,
                 has_other_currencies,
@@ -58,7 +64,7 @@ pub(crate) fn DashboardView() -> Element {
             }
             section { class: "DashboardView__metrics",
                 NextDeadlineCard { deadline: next_deadline.clone() }
-                AnnualBudgetCard { monthly_total }
+                AnnualBudgetCard { monthly_total, currency: currency.to_string() }
             }
             UpcomingDeadlines { deadline: next_deadline }
         }

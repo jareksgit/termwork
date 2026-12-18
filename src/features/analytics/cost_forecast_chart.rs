@@ -1,22 +1,39 @@
 use chrono::{Datelike, NaiveDate};
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 use crate::{
+    app::AppContext,
     components::{Select, SelectOption},
-    domain::{format_decimal_amount, Contract},
-    features::contracts::format_amount,
+    features::contracts::models::{display_decimal_amount, format_amount, Contract},
 };
 
 use super::cost_forecast::calculate_cost_forecast;
 
 const MONTH_NAMES: [&str; 12] = [
-    "Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez",
+    "month-jan",
+    "month-feb",
+    "month-mar",
+    "month-apr",
+    "month-may",
+    "month-jun",
+    "month-jul",
+    "month-aug",
+    "month-sep",
+    "month-oct",
+    "month-nov",
+    "month-dec",
 ];
 
 #[component]
 pub(super) fn CostForecastChart(contracts: Vec<Contract>, today: NaiveDate) -> Element {
-    let forecast = calculate_cost_forecast(&contracts, today);
-    let mut selected_currency = use_signal(|| "EUR".to_string());
+    let preferred_currency = use_context::<AppContext>().currency().as_str();
+    let mut forecast = calculate_cost_forecast(&contracts, today);
+    forecast
+        .totals
+        .entry(preferred_currency.to_string())
+        .or_default();
+    let mut selected_currency = use_signal(|| preferred_currency.to_string());
     let (currency, amounts) = forecast
         .totals
         .get_key_value(&selected_currency())
@@ -24,25 +41,25 @@ pub(super) fn CostForecastChart(contracts: Vec<Contract>, today: NaiveDate) -> E
         .expect("Forecast contains at least one currency");
     let total: u128 = amounts.iter().sum();
     let maximum = amounts.iter().copied().max().unwrap_or_default();
-    let wide_amounts = format_decimal_amount(maximum).len() > 6;
+    let wide_amounts = display_decimal_amount(maximum).len() > 6;
 
     rsx! {
         section { class: "AnalyticsView__section CostForecastChart",
             div { class: "AnalyticsView__sectionHeading",
                 div {
-                    h2 { "12-Monats-Kostenvorschau" }
-                    p { "Kosten je Kalendermonat · {currency}" }
+                    h2 { {t!("forecast-title")} }
+                    p { {t!("forecast-per-month", currency: currency.as_str())} }
                 }
             }
             div { class: "AnalyticsView__panel CostForecastChart__panel",
                 div { class: "CostForecastChart__summary",
                     div {
-                        span { class: "CostForecastChart__summaryLabel", "Voraussichtliche Gesamtkosten" }
+                        span { class: "CostForecastChart__summaryLabel", {t!("forecast-total")} }
                         strong { class: "CostForecastChart__total", "{format_amount(total, currency)}" }
                     }
                     if forecast.totals.len() > 1 {
                         Select {
-                            aria_label: "Währung der Kostenvorschau",
+                            aria_label: t!("forecast-currency"),
                             value: currency.clone(),
                             options: forecast.totals.keys().map(|currency| SelectOption::new(currency, currency)).collect(),
                             on_value_change: move |value| selected_currency.set(value),
@@ -51,17 +68,17 @@ pub(super) fn CostForecastChart(contracts: Vec<Contract>, today: NaiveDate) -> E
                 }
                 ol {
                     class: if wide_amounts { "CostForecastChart__months CostForecastChart__months--wideAmounts" } else { "CostForecastChart__months" },
-                    aria_label: "Voraussichtliche Kosten nach Monat",
+                    aria_label: t!("forecast-monthly"),
                     for (month, amount) in forecast.months.iter().zip(amounts.iter()) {
                         {
-                            let label = MONTH_NAMES[month.month0() as usize];
+                            let label = t!(MONTH_NAMES[month.month0() as usize]);
                             let description = format!("{label} {}: {}", month.year(), format_amount(*amount, currency));
                             let proportion = if maximum == 0 { 0.0 } else { *amount as f64 / maximum as f64 };
                             rsx! {
                                 li { key: "{month}", class: "CostForecastChart__month", title: "{description}",
                                     aria_label: "{description}",
                                     div { class: "CostForecastChart__column",
-                                        strong { class: "CostForecastChart__amount", "{format_decimal_amount(*amount)}" }
+                                        strong { class: "CostForecastChart__amount", "{display_decimal_amount(*amount)}" }
                                         if *amount > 0 {
                                             div {
                                                 class: "CostForecastChart__bar",
@@ -79,13 +96,13 @@ pub(super) fn CostForecastChart(contracts: Vec<Contract>, today: NaiveDate) -> E
                 if forecast.estimated_dates || forecast.missing_prices || forecast.unknown_end {
                     div { class: "CostForecastChart__notes",
                         if forecast.estimated_dates {
-                            p { "Fehlende Abbuchungstermine werden anhand der Preisstufen und Zahlungsintervalle geschätzt." }
+                            p { {t!("forecast-estimated-dates")} }
                         }
                         if forecast.missing_prices {
-                            p { "Für einige Verträge fehlen Preisangaben." }
+                            p { {t!("forecast-missing-prices")} }
                         }
                         if forecast.unknown_end {
-                            p { "Für gekündigte Verträge ohne bekanntes Enddatum wird weiterhin mit Zahlungen gerechnet." }
+                            p { {t!("forecast-unknown-end")} }
                         }
                     }
                 }

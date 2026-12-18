@@ -1,9 +1,9 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 use crate::{
-    components::{Info, Input, ViewHeading},
-    domain::Contract,
-    features::contracts::store::ContractStore,
+    components::{Input, Notification, ViewHeading},
+    features::contracts::{models::Contract, store::ContractStore},
 };
 
 use super::{category_tabs::ContractCategoryTabs, ContractCard};
@@ -39,15 +39,15 @@ pub(crate) fn ContractsListView() -> Element {
     rsx! {
         div { class: "ContractsListView",
             ViewHeading {
-                title: "Verträge".to_string(),
-                subtitle: "{filtered.len()} von {all_contracts.len()} Verträgen",
+                title: t!("contracts"),
+                subtitle: t!("contract-count", filtered: filtered.len(), total: all_contracts.len()),
             }
             label { class: "ContractsListView__search",
                 span { aria_hidden: "true", "⌕" }
                 Input {
                     r#type: "search",
-                    aria_label: "Anbieter oder Vertragsnummer suchen",
-                    placeholder: "Anbieter oder Vertragsnummer suchen",
+                    aria_label: t!("search-contracts"),
+                    placeholder: t!("search-contracts"),
                     value: query(),
                     on_value_change: move |value| query.set(value),
                 }
@@ -57,10 +57,10 @@ pub(crate) fn ContractsListView() -> Element {
                 on_category_change: move |category| selected_category.set(category),
             }
             if filtered.is_empty() {
-                Info {
+                Notification {
                     icon: rsx! { "⌕" },
-                    headline: "Keine Verträge gefunden",
-                    description: "Passe deine Suche oder Kategorie an.",
+                    headline: t!("no-contracts"),
+                    description: t!("search-adjust"),
                 }
             } else {
                 div { class: "ContractsListView__contractList",

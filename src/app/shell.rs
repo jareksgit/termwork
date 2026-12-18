@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 use super::{header::AppHeader, nav::AppNav, AppContext, Route};
 use crate::{
@@ -16,14 +17,15 @@ pub fn AppShell() -> Element {
     rsx! {
         div { class: "AppShell",
             "data-ui-theme": app_context.color_scheme().as_str(),
+            "data-reduce-motion": app_context.reduce_motion().to_string(),
             AppHeader {}
             AppNav {}
             main { class: "AppShell__main", Outlet::<Route> {} }
             if is_draft_toast_visible() {
                 Toast {
-                    message: "Entwurf gespeichert".to_string(),
+                    message: t!("draft-saved"),
                     on_dismiss: move |_| is_draft_toast_visible.set(false),
-                    action_label: Some("Verwerfen".to_string()),
+                    action_label: Some(t!("discard")),
                     on_action: move |_| {
                         new_contract_draft.set(ContractDraft::default());
                         is_draft_toast_visible.set(false);

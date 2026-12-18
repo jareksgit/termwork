@@ -42,8 +42,10 @@ may need to be reopened once after the new worker activates.
 
 ## Structure
 
-- `src/domain/` defines contracts, billing terms, reminders, documents, and
-  calculates contract periods and cancellation deadlines.
+- `src/features/contracts/models.rs` defines contracts, billing terms, reminders,
+  documents, and calculates contract periods and cancellation deadlines.
+- `src/features/settings/models.rs` defines languages, color schemes, currencies,
+  and date formats.
 - `src/features/contracts/store.rs` manages contract state and local persistence.
 - `src/features/contracts/mock.rs` provides sample contracts for mock mode.
 - `src/components/` contains the shared shell and reusable UI components.
@@ -51,4 +53,16 @@ may need to be reopened once after the new worker activates.
   and analytics pages.
 - `assets/token.css` defines light/dark-aware design tokens with `light-dark()`.
 - `assets/main.css` contains layout and component styles.
+
+## Localization
+
+The app uses `dioxus-i18n` with embedded Fluent resources in
+`locales/de.ftl` and `locales/en.ftl`. German is the default language.
+The language selection is saved locally and takes effect immediately.
+
+To add a language, add a Fluent file with the same message keys and register
+the language, locale identifier, and resource in `Language` in
+`src/features/settings/models.rs`. Use `t!` for UI messages and named Fluent
+arguments for dynamic values. Run `cargo test --locked` to validate the
+translation resources.
 

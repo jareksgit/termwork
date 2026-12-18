@@ -1,4 +1,4 @@
-use crate::domain::{
+use super::models::{
     category_for, Basics, BillingCycle, BillingSchedule, BillingSchedules, Contract, ContractModel,
     Details, Document, DocumentType, DurationUnit, ReminderChannel, ReminderRule, ReminderRules,
     Status, TermDeadlines, TermDuration,

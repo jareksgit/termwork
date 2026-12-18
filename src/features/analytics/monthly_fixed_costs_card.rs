@@ -1,33 +1,35 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
-use crate::domain::format_euro;
+use crate::features::contracts::models::format_amount;
 
 #[component]
 pub(crate) fn MonthlyFixedCostsCard(
     monthly_total: u64,
+    currency: String,
     active_count: usize,
     has_other_currencies: bool,
     #[props(default)] show_annual_total: bool,
 ) -> Element {
     rsx! {
         section { class: "MonthlyFixedCostsCard",
-            div { class: "MonthlyFixedCostsCard__label", "MONATLICHE FIXKOSTEN" }
-            div { class: "MonthlyFixedCostsCard__total", "{format_euro(monthly_total)}" }
+            div { class: "MonthlyFixedCostsCard__label", {t!("monthly-fixed-costs")} }
+            div { class: "MonthlyFixedCostsCard__total", "{format_amount(monthly_total, &currency)}" }
             div { class: "MonthlyFixedCostsCard__footer",
                 span { class: "MonthlyFixedCostsCard__indicator" }
-                span { "{active_count} aktive Verträge" }
+                span { {t!("active-contract-count", count: active_count)} }
                 span { class: "MonthlyFixedCostsCard__divider", "·" }
                 span {
                     if has_other_currencies {
-                        "Nur Preise in EUR"
+                        {t!("monthly-only-currency", currency: currency.as_str())}
                     } else {
-                        "Hochgerechnet pro Monat"
+                        {t!("monthly-estimate")}
                     }
                 }
             }
             if show_annual_total {
                 div { class: "MonthlyFixedCostsCard__annualTotal",
-                    "entspricht {format_euro(monthly_total * 12)} pro Jahr"
+                    {t!("annual-equivalent", amount: format_amount(monthly_total * 12, &currency))}
                 }
             }
             div { class: "MonthlyFixedCostsCard__art", "↗" }

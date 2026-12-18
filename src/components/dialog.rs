@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 #[component]
 pub fn Dialog(
@@ -56,7 +57,7 @@ pub fn Dialog(
                     button {
                         class: "Dialog__grab",
                         r#type: "button",
-                        aria_label: "Dialog schließen",
+                        aria_label: t!("dialog-close"),
                         disabled: is_closing,
                         onclick: move |_| on_dismiss.call(()),
                         span { class: "Dialog__grabHandle", aria_hidden: "true" }
@@ -64,7 +65,9 @@ pub fn Dialog(
                     {header}
                 }
                 div { class: "Dialog__content",
-                    {content}
+                    div { class: "Dialog__body",
+                        {content}
+                    }
                 }
             }
         }

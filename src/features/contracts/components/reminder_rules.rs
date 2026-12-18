@@ -1,12 +1,14 @@
 use chrono::{Days, NaiveDate};
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    app::AppContext,
     components::{Button, ButtonIcon, ButtonVariant, Divider, Select, SelectOption},
-    domain::{display_date, format_date, ReminderChannel, ReminderRule, ReminderRules, TermEvent},
     features::contracts::{
         edit::{ContractDraft, ContractFormId, ContractStep},
+        models::{ReminderChannel, ReminderRule, ReminderRules, TermEvent},
         store::ContractStore,
     },
 };
@@ -94,8 +96,8 @@ impl ReminderRulesDraft {
         for rule in rules {
             let scheduled_date = match rule.scheduled_date.as_deref() {
                 Some(date) => Some(
-                    optional_date(date, "Bitte gib ein gültiges Erinnerungsdatum ein.")?
-                        .ok_or("Bitte gib ein Erinnerungsdatum ein.")?,
+                    optional_date(date, "validation-reminder-date")?
+                        .ok_or("validation-reminder-date-required")?,
                 ),
                 None => None,
             };
@@ -105,7 +107,7 @@ impl ReminderRulesDraft {
                 rule.days_before_deadline
                     .trim()
                     .parse()
-                    .map_err(|_| "Bitte gib einen gültigen Vorlauf in Tagen ein.")?
+                    .map_err(|_| "validation-reminder-lead")?
             };
             reminder_rules.push(ReminderRule {
                 id: rule
@@ -134,31 +136,32 @@ pub(in crate::features::contracts) fn SectionReminderRules(
     event: Option<TermEvent>,
     today: NaiveDate,
 ) -> Element {
+    let date_format = use_context::<AppContext>().date_format();
     rsx! {
         section { class: "ContractSection",
             ContractSectionHeading { step: ContractStep::ReminderRules, contract_id }
             if rules.reminder_rules.is_empty() {
-                p { "Keine Erinnerungen hinterlegt." }
+                p { {t!("reminders-empty")} }
             } else {
                 ul { class: "ContractSection__list",
                     for rule in rules.reminder_rules {
                         li { key: "{rule.id}",
                             if let Some(date) = rule.scheduled_date.as_deref() {
-                                strong { "Am {format_date(date)} · {rule.channel.label()}" }
+                                strong { {t!("reminder-scheduled", date: date_format.format_date(date), channel: rule.channel.label())} }
                             } else {
-                                strong { "{rule.days_before_deadline} Tage vorher · {rule.channel.label()}" }
+                                strong { {t!("reminder-relative-summary", days: rule.days_before_deadline, channel: rule.channel.label())} }
                                 if let Some(event) = event {
                                     if let Some(date) = event.date.checked_sub_days(Days::new(u64::from(rule.days_before_deadline))) {
-                                        p { "{event.kind.label()} {display_date(event.date)} · Erinnerung am {display_date(date)}" }
-                                        if date < today { p { "Erinnerungsdatum liegt in der Vergangenheit." } }
+                                        p { {t!("reminder-event", event: event.kind.label(), deadline: date_format.display_date(event.date), date: date_format.display_date(date))} }
+                                        if date < today { p { {t!("reminder-past")} } }
                                     }
                                 } else {
-                                    p { "Ein konkreter Bezugstermin ist noch unbekannt." }
+                                    p { {t!("reminder-no-reference")} }
                                 }
                             }
-                            p { if rule.is_enabled { "Aktiv" } else { "Deaktiviert" } }
+                            p { if rule.is_enabled { {t!("status-active")} } else { {t!("disabled")} } }
                             if let Some(last_triggered) = rule.last_triggered_at.as_deref() {
-                                p { "Zuletzt ausgelöst am {format_date(last_triggered)}" }
+                                p { {t!("reminder-triggered", date: date_format.format_date(last_triggered))} }
                             }
                         }
                     }
@@ -172,6 +175,7 @@ pub(in crate::features::contracts) fn SectionReminderRules(
 pub(in crate::features::contracts) fn FormReminderRules(
     mut draft: Signal<ContractDraft>,
 ) -> Element {
+    let date_format = use_context::<AppContext>().date_format();
     let form_id = use_context::<ContractFormId>();
     let today = use_context::<ContractStore>().today();
     let data = draft.read();
@@ -195,9 +199,9 @@ pub(in crate::features::contracts) fn FormReminderRules(
 
     rsx! {
         if let Some(event) = event {
-            p { class: "ContractForm__help", "{event.kind.label()} · {display_date(event.date)}. Deine Erinnerungen richten sich nach dem jeweils nächsten Termin." }
+            p { class: "ContractForm__help", {t!("reminder-event-help", event: event.kind.label(), date: date_format.display_date(event.date))} }
         } else {
-            p { class: "ContractForm__help", "Du kannst eine individuelle Erinnerung an einem Datum deiner Wahl einrichten." }
+            p { class: "ContractForm__help", {t!("reminder-custom")} }
         }
         for (index, rule) in rules.iter().enumerate() {
             Divider {}
@@ -207,13 +211,13 @@ pub(in crate::features::contracts) fn FormReminderRules(
                 let channel = CHANNELS.iter().find(|(channel, _)| *channel == rule.channel).unwrap().1;
                 rsx! {
                     fieldset { class: "ContractForm__group",
-                        legend { "Erinnerung {index + 1}" }
+                        legend { {t!("reminder-index", index: index + 1)} }
                         div { class: "CreateContract__field",
-                            label { r#for: "{mode_id}", "Wann möchtest du erinnert werden?" }
+                            label { r#for: "{mode_id}", {t!("reminder-when")} }
                             Select {
                                 id: "{mode_id}",
                                 value: if rule.scheduled_date.is_some() { "date" } else { "relative" },
-                                options: vec![SelectOption::new("relative", "Vor dem nächsten Termin"), SelectOption::new("date", "An einem bestimmten Datum")],
+                                options: vec![SelectOption::new("relative", t!("reminder-relative")), SelectOption::new("date", t!("reminder-date-mode"))],
                                 on_value_change: move |value: String| {
                                     draft.write().reminder_rules.0.get_or_insert_with(|| default_rules(default_days))[index].scheduled_date = (value == "date").then(String::new);
                                 },
@@ -222,19 +226,19 @@ pub(in crate::features::contracts) fn FormReminderRules(
                         div { class: "CreateContract__fieldRow",
                             if let Some(date) = rule.scheduled_date.as_ref() {
                                 FormField {
-                                    id: format!("reminder-{index}-date"), label: "Erinnerungsdatum", input_type: "date",
+                                    id: format!("reminder-{index}-date"), label: t!("reminder-date"), input_type: "date",
                                     value: date.clone(),
                                     on_change: move |value| draft.write().reminder_rules.0.get_or_insert_with(|| default_rules(default_days))[index].scheduled_date = Some(value),
                                 }
                             } else {
                                 FormField {
-                                    id: format!("reminder-{index}-days"), label: "Tage vor dem Termin", inputmode: "numeric",
+                                    id: format!("reminder-{index}-days"), label: t!("reminder-lead"), inputmode: "numeric",
                                     value: rule.days_before_deadline.clone(),
                                     on_change: move |value| draft.write().reminder_rules.0.get_or_insert_with(|| default_rules(default_days))[index].days_before_deadline = value,
                                 }
                             }
                             div { class: "CreateContract__field",
-                                label { r#for: "{channel_id}", "Kanal" }
+                                label { r#for: "{channel_id}", {t!("channel")} }
                                 Select {
                                     id: "{channel_id}", value: channel,
                                     options: CHANNELS.map(|(channel, value)| SelectOption::new(value, channel.label())).to_vec(),
@@ -251,15 +255,15 @@ pub(in crate::features::contracts) fn FormReminderRules(
                                 r#type: "checkbox", checked: rule.is_enabled,
                                 onchange: move |event| draft.write().reminder_rules.0.get_or_insert_with(|| default_rules(default_days))[index].is_enabled = event.checked(),
                             }
-                            "Erinnerung aktivieren"
+                            {t!("reminder-enable")}
                         }
                         if let Some(last_triggered) = rule.last_triggered_at.as_deref() {
-                            p { "Zuletzt ausgelöst am {format_date(last_triggered)}" }
+                            p { {t!("reminder-triggered", date: date_format.format_date(last_triggered))} }
                         }
                         Button {
                             variant: ButtonVariant::IconText(ButtonIcon::Trash),
                             onclick: move |_| { draft.write().reminder_rules.0.get_or_insert_with(|| default_rules(default_days)).remove(index); },
-                            "Erinnerung entfernen"
+                            {t!("reminder-remove")}
                         }
                     }
                 }
@@ -269,7 +273,7 @@ pub(in crate::features::contracts) fn FormReminderRules(
             Button {
                 variant: ButtonVariant::Soft,
                 onclick: move |_| draft.write().reminder_rules.0 = None,
-                "Standard-Erinnerungen verwenden"
+                {t!("reminder-defaults")}
             }
         }
         Divider {}
@@ -280,7 +284,7 @@ pub(in crate::features::contracts) fn FormReminderRules(
                 if event.is_none() { rule.scheduled_date = Some(String::new()); }
                 draft.write().reminder_rules.0.get_or_insert_with(|| default_rules(default_days)).push(rule);
             },
-            "Erinnerung hinzufügen"
+            {t!("reminder-add")}
         }
     }
 }

@@ -1,10 +1,11 @@
 use chrono::NaiveDate;
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     components::{Button, ButtonVariant},
-    domain::Contract,
+    features::contracts::models::Contract,
 };
 
 use super::super::components::{
@@ -107,7 +108,7 @@ pub(in crate::features::contracts) enum ContractStep {
 }
 
 impl ContractStep {
-    pub(super) const ALL: [Self; 5] = [
+    pub(in crate::features::contracts) const ALL: [Self; 5] = [
         Self::Basics,
         Self::TermDeadlines,
         Self::BillingSchedules,
@@ -139,20 +140,13 @@ impl ContractStep {
         Self::ALL.get(self as usize + 1).copied()
     }
 
-    fn next_for_create(self, draft: Signal<ContractDraft>) -> Option<Self> {
-        if self == Self::Basics && draft.read().basics.build().is_err() {
-            return None;
-        }
-        self.next()
-    }
-
-    pub(in crate::features::contracts) fn label(self) -> &'static str {
+    pub(in crate::features::contracts) fn label(self) -> String {
         match self {
-            Self::Basics => "Stammdaten",
-            Self::TermDeadlines => "Laufzeit & Kündigung",
-            Self::BillingSchedules => "Kosten",
-            Self::Details => "Vertragsdetails",
-            Self::ReminderRules => "Erinnerungen",
+            Self::Basics => t!("basics"),
+            Self::TermDeadlines => t!("terms"),
+            Self::BillingSchedules => t!("costs"),
+            Self::Details => t!("contract-details"),
+            Self::ReminderRules => t!("reminders"),
         }
     }
 }
@@ -165,10 +159,10 @@ pub(super) fn ContractFormActions(
     on_cancel: EventHandler<()>,
 ) -> Element {
     let current_step = step();
-    let next_step = match form_id {
-        ContractFormId::New => current_step.next_for_create(draft),
-        ContractFormId::Edit => current_step.next(),
-    };
+    let next_step = current_step.next();
+    let next_disabled = form_id == ContractFormId::New
+        && current_step == ContractStep::Basics
+        && draft.read().basics.build().is_err();
 
     rsx! {
         div { class: if current_step == ContractStep::Basics { "Dialog__actions CreateContract__actions--basics" } else { "Dialog__actions" },
@@ -176,20 +170,21 @@ pub(super) fn ContractFormActions(
                 Button {
                     variant: ButtonVariant::Soft,
                     onclick: move |_| step.set(previous),
-                    "Zurück"
+                    {t!("back")}
                 }
             } else {
                 Button {
                     variant: ButtonVariant::Soft,
                     onclick: move |_| on_cancel.call(()),
-                    "Abbrechen"
+                    {t!("cancel")}
                 }
             }
             if let Some(next) = next_step {
                 Button {
                     variant: ButtonVariant::Soft,
+                    disabled: next_disabled,
                     onclick: move |_| step.set(next),
-                    "Weiter"
+                    {t!("next")}
                 }
             }
         }
@@ -204,8 +199,10 @@ mod tests {
     #[test]
     fn saving_an_unchanged_draft_preserves_seed_contracts() {
         for original in seed_contracts() {
-            let saved =
-                ContractDraft::from(&original).build(original.id.clone(), crate::domain::today());
+            let saved = ContractDraft::from(&original).build(
+                original.id.clone(),
+                crate::features::contracts::models::today(),
+            );
             assert!(
                 saved.is_ok_and(|saved| saved == original),
                 "{}",

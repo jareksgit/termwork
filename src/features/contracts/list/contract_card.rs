@@ -1,13 +1,16 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 use crate::{
-    app::Route,
+    app::{AppContext, Route},
     components::Badge,
-    domain::{display_date, Contract, ContractModel, Status},
-    features::contracts::store::ContractStore,
+    features::contracts::{
+        models::{format_billing_amount, Contract, ContractModel, Status},
+        store::ContractStore,
+    },
 };
 
-use super::super::components::{format_billing_amount, status_badge_variant};
+use super::super::components::status_badge_variant;
 
 #[component]
 fn StatusBadge(status: Status) -> Element {
@@ -18,16 +21,17 @@ fn StatusBadge(status: Status) -> Element {
 
 #[component]
 pub fn ContractCard(contract: Contract) -> Element {
+    let date_format = use_context::<AppContext>().date_format();
     let today = use_context::<ContractStore>().today();
     let current = contract.current_billing_term(today);
     let term = current.or_else(|| contract.billing_schedules.ordered().into_iter().next());
     let price_label = term.map_or_else(
-        || "Preis offen".to_string(),
+        || t!("price-unknown"),
         |term| {
             if current.is_none() {
-                format!("{} · geplant", term.billing_cycle.label())
+                t!("planned-billing", cycle: term.billing_cycle.label())
             } else {
-                term.billing_cycle.label().to_string()
+                term.billing_cycle.label()
             }
         },
     );
@@ -36,26 +40,32 @@ pub fn ContractCard(contract: Contract) -> Element {
         .calculate(today, contract.basics.status);
     let deadline = dates
         .upcoming(today)
-        .map(|event| format!("{} · {}", event.kind.label(), display_date(event.date)))
+        .map(|event| {
+            format!(
+                "{} · {}",
+                event.kind.label(),
+                date_format.display_date(event.date)
+            )
+        })
         .unwrap_or_else(|| {
             if contract.basics.status == Status::Ended {
-                "Vertrag beendet".to_string()
+                t!("contract-ended-short")
             } else if let Some(end) = dates.final_end.filter(|date| *date < today) {
-                format!("Vertragsende · {}", display_date(end))
+                t!("contract-end-date", date: date_format.display_date(end))
             } else if contract.basics.status == Status::Cancelled {
-                "Gekündigt · Ende unbekannt".to_string()
+                t!("cancelled-end-unknown")
             } else if dates.deadline.is_some_and(|date| date < today) {
-                "Kündigungstermin verstrichen".to_string()
+                t!("cancel-deadline-passed")
             } else if contract.term_deadlines.model == ContractModel::OpenEnded
                 && dates.earliest_end.is_some()
             {
-                "Flexibel kündbar".to_string()
+                t!("flexible-cancellation")
             } else if let Some(renewal) = dates.next_renewal {
-                format!("Verlängerung · {}", display_date(renewal))
+                t!("renewal-date", date: date_format.display_date(renewal))
             } else if contract.term_deadlines.model == ContractModel::Fixed {
-                "Vertragsende unbekannt".to_string()
+                t!("contract-end-unknown")
             } else {
-                "Keine Frist bekannt".to_string()
+                t!("no-known-deadline")
             }
         });
 
@@ -69,7 +79,7 @@ pub fn ContractCard(contract: Contract) -> Element {
                 div { class: "ContractCard__provider",
                     h3 { "{contract.basics.provider_name}" }
                     Badge {
-                        label: contract.basics.category.name.as_str(),
+                        label: contract.basics.category.display_name(),
                         icon: contract.basics.category.icon.as_str(),
                     }
                 }

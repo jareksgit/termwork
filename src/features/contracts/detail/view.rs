@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 use crate::{
     app::Route,
@@ -52,7 +53,7 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
             header: rsx! {
                 ViewHeading {
                     title_id: TITLE_ID,
-                    title: provider.as_deref().unwrap_or("Vertrag nicht gefunden"),
+                    title: provider.clone().unwrap_or_else(|| t!("contract-not-found")),
                 }
             },
             content: rsx! {
@@ -71,7 +72,7 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
                         }
                     }
                 } else {
-                    p { "Dieser Vertrag ist nicht mehr verfügbar." }
+                    p { {t!("contract-unavailable")} }
                 }
                 div { class: if has_contract { "Dialog__actions" } else { "Dialog__actions Dialog__actions--end" },
                     if has_contract {
@@ -81,19 +82,15 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
                                 if closing() || confirming_delete() {
                                     return;
                                 }
-                                if store.confirms_deletion() {
-                                    confirming_delete.set(true);
-                                } else {
-                                    delete.call(());
-                                }
+                                confirming_delete.set(true);
                             },
-                            "Vertrag löschen"
+                            {t!("delete-contract")}
                         }
                     }
                     Button {
                         variant: ButtonVariant::Soft,
                         onclick: move |_| dismiss.call(()),
-                        "Schließen"
+                        {t!("close")}
                     }
                 }
             },

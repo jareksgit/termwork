@@ -1,8 +1,10 @@
 use chrono::NaiveDate;
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
-use crate::domain::{
-    days_remaining, display_date, ContractDates, ContractModel, Status, TermDeadlines,
+use crate::app::AppContext;
+use crate::features::contracts::models::{
+    days_remaining, ContractDates, ContractModel, Status, TermDeadlines,
 };
 
 #[component]
@@ -12,61 +14,62 @@ pub(super) fn TermHighlight(
     status: Status,
     today: NaiveDate,
 ) -> Element {
+    let date_format = use_context::<AppContext>().date_format();
     let (label, value, explanation, remaining) = if let Some(deadline) = dates.deadline {
         let explanation = if deadline < today {
-            "Der hinterlegte Kündigungstermin liegt in der Vergangenheit.".to_string()
+            t!("deadline-past")
         } else if dates.manual {
-            "Einmalig hinterlegter Kündigungstermin.".to_string()
+            t!("deadline-one-time")
         } else if let Some(end) = dates.earliest_end {
             if dates
                 .current_period_end
                 .is_some_and(|current| end > current)
             {
-                format!("Die Frist der aktuellen Laufzeit ist verstrichen. Kündige bis dahin, damit dein Vertrag am {} endet.", display_date(end))
+                t!("deadline-missed-help", date: date_format.display_date(end))
             } else {
-                format!("Damit dein Vertrag am {} endet.", display_date(end))
+                t!("deadline-end-help", date: date_format.display_date(end))
             }
         } else {
-            "Bis zu diesem Tag kannst du kündigen.".to_string()
+            t!("cancel-until-help")
         };
         (
-            "Kündigen bis",
-            display_date(deadline),
+            t!("cancel-by"),
+            date_format.display_date(deadline),
             explanation,
             Some(days_remaining(deadline, today)),
         )
     } else if let Some(end) = dates.final_end {
         (
-            "Vertragsende",
-            display_date(end),
+            t!("contract-end"),
+            date_format.display_date(end),
             if status == Status::Ended || end < today {
-                "Der Vertrag ist beendet.".to_string()
+                t!("contract-ended")
             } else if terms.model == ContractModel::Fixed {
-                "Dein Vertrag endet automatisch.".to_string()
+                t!("contract-ends-auto")
             } else {
-                "Bestätigtes Vertragsende.".to_string()
+                t!("confirmed-end-description")
             },
             (status != Status::Ended && end >= today).then(|| days_remaining(end, today)),
         )
     } else if status == Status::Cancelled {
         (
-            "Vertragsende",
-            "Noch unbekannt".to_string(),
-            "Ergänze das bestätigte Vertragsende, sobald du es kennst.".to_string(),
+            t!("contract-end"),
+            t!("not-yet-known"),
+            t!("add-confirmed-end"),
             None,
         )
     } else if status == Status::Ended {
         (
-            "Vertragsende",
-            "Beendet".to_string(),
-            "Das tatsächliche Enddatum ist noch unbekannt.".to_string(),
+            t!("contract-end"),
+            t!("status-ended"),
+            t!("actual-end-unknown"),
             None,
         )
     } else if terms.model == ContractModel::Fixed {
         (
-            "Vertragsende",
-            "Noch unbekannt".to_string(),
-            "Dein Vertrag endet automatisch. Ergänze das Datum, sobald du es kennst.".to_string(),
+            t!("contract-end"),
+            t!("not-yet-known"),
+            t!("auto-end-unknown"),
             None,
         )
     } else if let Some(end) = dates
@@ -74,20 +77,16 @@ pub(super) fn TermHighlight(
         .filter(|_| terms.model == ContractModel::OpenEnded && terms.notice.is_some())
     {
         (
-            "Kündigung",
-            "Flexibel kündbar".to_string(),
-            format!(
-                "Frühestes Vertragsende bei Kündigung heute ist der {}.",
-                display_date(end)
-            ),
+            t!("cancellation"),
+            t!("flexible-cancellation"),
+            t!("cancellation-today-end", date: date_format.display_date(end)),
             None,
         )
     } else {
         (
-            "Kündigung",
-            "Noch unbekannt".to_string(),
-            "Ergänze die Vertragsbedingungen, damit termwork deine Termine berechnen kann."
-                .to_string(),
+            t!("cancellation"),
+            t!("not-yet-known"),
+            t!("terms-add").to_string(),
             None,
         )
     };

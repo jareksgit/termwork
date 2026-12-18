@@ -1,16 +1,17 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
-use crate::domain::format_euro;
+use crate::features::contracts::models::format_amount;
 
 use super::metric_card::MetricCard;
 
 #[component]
-pub(super) fn AnnualBudgetCard(monthly_total: u64) -> Element {
+pub(super) fn AnnualBudgetCard(monthly_total: u64, currency: String) -> Element {
     rsx! {
         MetricCard {
-            label: "Jahresbudget".to_string(),
-            value: format_euro(monthly_total * 12),
-            note: "Basierend auf aktuellen Preisen".to_string(),
+            label: t!("annual-budget"),
+            value: format_amount(monthly_total * 12, &currency),
+            note: t!("based-on-prices"),
             icon: "↗".to_string(),
         }
     }

@@ -16,8 +16,8 @@ pub(crate) fn Input(
 pub(crate) fn MultiInput(
     #[props(into)] id: String,
     #[props(into)] unit_id: String,
-    label: &'static str,
-    unit_label: &'static str,
+    #[props(into)] label: String,
+    #[props(into)] unit_label: String,
     #[props(into)] value: String,
     #[props(into)] unit: String,
     unit_options: Vec<SelectOption>,

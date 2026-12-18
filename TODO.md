@@ -79,8 +79,6 @@ Done
 - [x]   Komponente für ↗ Jahresbudget
 - [x]   Komponente für Anstehende Fristen
 - [x]   Komponente für Tabs
-
-Todo
 - [x]   Komponente für 12-Monats-Kostenvorschau
 - [x]   Farbschema setzen
 - [x]   Kosten + Preisstufe Headlines
@@ -91,8 +89,24 @@ Todo
 - [x]   MonthlyFixedCostsCard Schriftgröße
 - [x]   MetricCard, UpcomingDeadlines__card, usw. den shadow entfernen
 
+Todo
+- [x]   iPhone zoom in Inputfelder verhindern
+- [x]   main.css nur mit token variablen
+- [x]   Date-Input text linksbündig
+- [x]   Settings aufräumen
+- [x]   Settings Infobox
+- [x]   Settings Devider
+- [x]   Feature Settings dioxus-i18n
+- [x]   Feature Settings domain
+- [x]   Feature Contracts domain
+- [x]   Form steps im Header als grafik
+- [x]   Form erster Schritt weiter button, nur disabled
+- [x]   Settings Erinnerungen entfernen
+- [x]   AppHeader Glocke entfernen
+- [x]   info.rs als notification.rs
+- [x]   Eingabe Felder für Sprache und Format ganze Breite
+
 Later
-- [ ]   dioxus-i18n
 - [ ]   error states
 - [ ]   green button
 - [ ]   PageHeading -> search
@@ -102,3 +116,6 @@ Later
 - [ ]   Email bei Anbietern hinterlegen.
         Eingang gescannt und in app hinterlegt
 - [ ]   Dialog mit form andere Farbe?
+- [ ]   Settings Erinnerungen, push, email, kalendar sync
+- [ ]   Impressum, oder was nötig ist
+- [ ]   Refactor Input -> like Apple Settings

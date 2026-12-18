@@ -1,13 +1,15 @@
 use chrono::{Datelike, NaiveDate};
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 use crate::{
+    app::AppContext,
     components::{
-        Button, ButtonIcon, ButtonVariant, Divider, Info, MultiInput, Select, SelectOption,
+        Button, ButtonIcon, ButtonVariant, Divider, MultiInput, Notification, Select, SelectOption,
     },
-    domain::{display_date, ContractModel, DurationUnit, Status, TermDeadlines},
     features::contracts::{
         edit::{ContractDraft, ContractFormId},
+        models::{ContractModel, DurationUnit, Status, TermDeadlines},
         store::ContractStore,
     },
 };
@@ -38,19 +40,19 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
         NoticeMode::Unknown => "unknown",
     };
     let until_end_label = if terms.model.is_recurring() {
-        "Bis zur nächsten Verlängerung"
+        t!("until-renewal")
     } else {
-        "Ohne zusätzliche Frist"
+        t!("no-extra-notice")
     };
     let end_help = if terms.model == ContractModel::Fixed {
-        "An diesem Tag endet dein Vertrag automatisch. Leer lassen, wenn das Datum unbekannt ist."
+        t!("fixed-end-help")
     } else {
-        "Bestätigtes Ende deines Vertrags. Leer lassen, wenn das Datum noch unbekannt ist."
+        t!("confirmed-end-help")
     };
     let manual_help = if terms.model.is_recurring() {
-        "Überschreibt die Frist der aktuellen Laufzeit. Danach gelten wieder deine Vertragsbedingungen."
+        t!("manual-recurring-help")
     } else {
-        "Trage einen konkreten Kündigungstermin ein, wenn du ihn vom Anbieter kennst."
+        t!("manual-deadline-help")
     };
     let advanced = !terms.term_start_date.is_empty()
         || !terms.manual_deadline.is_empty()
@@ -59,13 +61,13 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
 
     rsx! {
         FormField {
-            id: "start-date", label: "Vertragsbeginn", input_type: "date",
-            help: "Seit wann läuft dein Vertrag?",
+            id: "start-date", label: t!("contract-start"), input_type: "date",
+            help: t!("contract-start-help"),
             value: terms.start_date.clone(),
             on_change: move |value| draft.write().term_deadlines.start_date = value,
         }
         div { class: "CreateContract__field",
-            label { r#for: "{model_id}", "Wie läuft dein Vertrag weiter?" }
+            label { r#for: "{model_id}", {t!("contract-model-prompt")} }
             Select {
                 id: "{model_id}",
                 value: terms.model.value(),
@@ -80,16 +82,16 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
         }
         if terms.model.has_first_term() {
             DurationField {
-                id: "first-term", label: "Erste Laufzeit", duration: terms.first_term.clone(),
+                id: "first-term", label: t!("first-term"), duration: terms.first_term.clone(),
                 term_units: true,
                 on_change: move |value| draft.write().term_deadlines.first_term = value,
             }
             if terms.model == ContractModel::OpenEnded {
-                p { class: "ContractForm__help ContractForm__help--attached", "Leer lassen, wenn dein Vertrag keine Mindestlaufzeit hat." }
+                p { class: "ContractForm__help ContractForm__help--attached", {t!("minimum-term-help")} }
             }
             if terms.model.is_recurring() {
                 DurationField {
-                    id: "renewal", label: "Verlängerung", duration: terms.renewal_draft(),
+                    id: "renewal", label: t!("renewal"), duration: terms.renewal_draft(),
                     term_units: true,
                     on_change: move |value| {
                         let mut data = draft.write();
@@ -99,14 +101,14 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
                 }
             }
             div { class: "CreateContract__field",
-                label { r#for: "{notice_id}", "Kündigungsfrist" }
+                label { r#for: "{notice_id}", {t!("notice-period")} }
                 Select {
                     id: "{notice_id}",
                     value: notice_value,
                     options: vec![
                         SelectOption::new("until-end", until_end_label),
-                        SelectOption::new("period", "Mit Kündigungsfrist"),
-                        SelectOption::new("unknown", "Noch unbekannt"),
+                        SelectOption::new("period", t!("with-notice")),
+                        SelectOption::new("unknown", t!("not-yet-known")),
                     ],
                     on_value_change: move |value: String| {
                         draft.write().term_deadlines.notice_mode = match value.as_str() {
@@ -117,12 +119,12 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
                     },
                 }
                 if terms.notice_mode == NoticeMode::UntilEnd && terms.model.is_recurring() {
-                    p { class: "ContractForm__help", "Du kannst bis einschließlich zum Tag vor der nächsten Verlängerung kündigen." }
+                    p { class: "ContractForm__help", {t!("until-renewal-help")} }
                 }
             }
             if terms.notice_mode == NoticeMode::Period {
                 DurationField {
-                    id: "notice-period", label: "Dauer der Kündigungsfrist", duration: terms.notice.clone(),
+                    id: "notice-period", label: t!("notice-duration"), duration: terms.notice.clone(),
                     term_units: false,
                     on_change: move |value| draft.write().term_deadlines.notice = value,
                 }
@@ -130,7 +132,7 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
         }
         if show_end {
             FormField {
-                id: "end-date", label: "Vertragsende", input_type: "date",
+                id: "end-date", label: t!("contract-end"), input_type: "date",
                 help: end_help,
                 value: terms.end_date.clone(),
                 on_change: move |value| draft.write().term_deadlines.end_date = value,
@@ -144,26 +146,26 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
             variant: ButtonVariant::IconText(ButtonIcon::Plus),
             aria_expanded: advanced_open(),
             onclick: move |_| advanced_open.set(!advanced_open()),
-            "Weitere Einstellungen"
+            {t!("advanced-settings")}
         }
         if advanced_open() {
             div { class: "ContractForm__advancedFields",
                 FormField {
-                    id: "rule-start-date", label: "Abweichender Laufzeitbeginn", input_type: "date",
-                    help: "Nur ausfüllen, wenn die Laufzeit an einem anderen Datum beginnt als der Vertrag.",
+                    id: "rule-start-date", label: t!("alternate-term-start"), input_type: "date",
+                    help: t!("alternate-start-help"),
                     value: terms.term_start_date.clone(),
                     on_change: move |value| draft.write().term_deadlines.term_start_date = value,
                 }
                 FormField {
-                    id: "cancellation-deadline", label: "Einmalig abweichender Kündigungstermin", input_type: "date",
+                    id: "cancellation-deadline", label: t!("manual-deadline"), input_type: "date",
                     help: manual_help,
                     value: terms.manual_deadline.clone(),
                     on_change: move |value| draft.write().term_deadlines.manual_deadline = value,
                 }
                 if !show_end {
                     FormField {
-                        id: "end-date", label: "Bestätigtes Vertragsende", input_type: "date",
-                        help: "Leer lassen, solange dein Vertrag weiterläuft. Trage hier ein bereits vereinbartes endgültiges Ende ein.",
+                        id: "end-date", label: t!("confirmed-end"), input_type: "date",
+                        help: t!("manual-end-help"),
                         value: terms.end_date.clone(),
                         on_change: move |value| draft.write().term_deadlines.end_date = value,
                     }
@@ -176,7 +178,7 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
 #[component]
 fn DurationField(
     id: &'static str,
-    label: &'static str,
+    #[props(into)] label: String,
     duration: DurationDraft,
     term_units: bool,
     on_change: EventHandler<DurationDraft>,
@@ -194,7 +196,7 @@ fn DurationField(
             id: form_id.field(id),
             unit_id: form_id.field(&format!("{id}-unit")),
             label,
-            unit_label: "Zeiteinheit",
+            unit_label: t!("time-unit"),
             inputmode: "numeric",
             value: duration.value,
             unit: unit.value(),
@@ -211,6 +213,7 @@ fn DurationField(
 
 #[component]
 fn TermPreview(terms: TermDeadlines, today: NaiveDate, status: Status) -> Element {
+    let date_format = use_context::<AppContext>().date_format();
     let dates = terms.calculate(today, status);
     let active = matches!(status, Status::Active | Status::Pending);
     let summary = if terms.end_date.is_some() || !active {
@@ -220,37 +223,41 @@ fn TermPreview(terms: TermDeadlines, today: NaiveDate, status: Status) -> Elemen
             (Some(first), Some(renewal), Some(notice)) => {
                 let mut summary = if renewal.months() == Some(1) && first.months() == Some(1) {
                     match terms.anchor() {
-                        Some(anchor) if anchor.day() <= 28 => format!("Dein Abo verlängert sich jeden Monat am {}.", anchor.day()),
-                        Some(anchor) => format!("Dein Abo verlängert sich jeden Monat am {}. oder am letzten Tag kürzerer Monate.", anchor.day()),
-                        None => "Dein Abo verlängert sich jeden Monat automatisch.".to_string(),
+                        Some(anchor) if anchor.day() <= 28 => {
+                            t!("subscription-month-day", day: anchor.day())
+                        }
+                        Some(anchor) => t!("subscription-month-last", day: anchor.day()),
+                        None => t!("subscription-auto"),
                     }
                 } else {
-                    format!("Dein Vertrag läuft zunächst {} und verlängert sich anschließend jeweils um {}.", first.label(), renewal.label())
+                    t!("recurring-summary", first: first.label(), renewal: renewal.label())
                 };
                 if notice.value == 0 {
-                    summary.push_str(" Du kannst bis zum Vortag der Verlängerung kündigen.");
+                    summary.push(' ');
+                    summary.push_str(&t!("renewal-cancel-day-before"));
                 } else {
-                    summary.push_str(&format!(" Du musst mindestens {} vor Ablauf der jeweiligen Laufzeit kündigen.", notice.label()));
+                    summary.push(' ');
+                    summary.push_str(&t!("notice-minimum", notice: notice.label()));
                 }
-                if terms.anchor().is_none() { summary.push_str(" Ergänze den Vertragsbeginn für konkrete Termine."); }
+                if terms.anchor().is_none() {
+                    summary.push(' ');
+                    summary.push_str(&t!("add-start-for-dates"));
+                }
                 summary
             }
-            _ => "Dein Vertrag verlängert sich automatisch. Ergänze die Laufzeiten und die Kündigungsfrist für konkrete Termine.".to_string(),
+            _ => t!("repeat-unknown"),
         }
     } else if terms.model == ContractModel::OpenEnded {
-        let first = terms
-            .first_term
-            .map(|term| {
-                format!(
-                    "Nach einer ersten Laufzeit von {} kannst du den Vertrag jederzeit",
-                    term.label()
-                )
-            })
-            .unwrap_or_else(|| "Du kannst den Vertrag jederzeit".to_string());
-        match terms.notice {
-            Some(notice) if notice.value == 0 => format!("{first} ohne zusätzliche Frist beenden."),
-            Some(notice) => format!("{first} beenden. Die Kündigungsfrist beträgt {}.", notice.label()),
-            None => "Dein Vertrag läuft weiter, bis du kündigst. Ergänze die Kündigungsfrist, sobald du sie kennst.".to_string(),
+        match (terms.first_term, terms.notice) {
+            (Some(first), Some(notice)) if notice.value == 0 => {
+                t!("open-ended-first-no-notice", first: first.label())
+            }
+            (Some(first), Some(notice)) => {
+                t!("open-ended-first-notice", first: first.label(), notice: notice.label())
+            }
+            (None, Some(notice)) if notice.value == 0 => t!("open-ended-no-notice"),
+            (None, Some(notice)) => t!("open-ended-notice", notice: notice.label()),
+            (_, None) => t!("open-ended-unknown"),
         }
     } else {
         String::new()
@@ -260,9 +267,9 @@ fn TermPreview(terms: TermDeadlines, today: NaiveDate, status: Status) -> Elemen
         .filter(|_| dates.manual && terms.model.has_first_term() && terms.end_date.is_none());
     rsx! {
         if active && terms.model == ContractModel::Unknown && dates.deadline.is_none() && dates.final_end.is_none() {
-            Info {
-                headline: "Deine Vertragsbedingungen sind noch unbekannt.",
-                description: "Du kannst sie später ergänzen.",
+            Notification {
+                headline: t!("terms-unknown"),
+                description: t!("terms-later"),
             }
         } else {
             if !summary.is_empty() {
@@ -270,7 +277,7 @@ fn TermPreview(terms: TermDeadlines, today: NaiveDate, status: Status) -> Elemen
             }
             TermHighlight { terms, dates, status, today }
             if let Some(end) = earliest_end {
-                p { class: "ContractForm__help", "Frühestes Vertragsende · {display_date(end)}" }
+                p { class: "ContractForm__help", {t!("earliest-end-date", date: date_format.display_date(end))} }
             }
         }
     }

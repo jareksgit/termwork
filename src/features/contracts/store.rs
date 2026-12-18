@@ -2,13 +2,14 @@ use chrono::NaiveDate;
 use dioxus::prelude::*;
 use dioxus_sdk_storage::{use_storage, LocalStorage, SessionStorage, StorageBacking};
 
-use crate::domain::{today, Contract};
-
-use super::{edit::ContractDraft, mock::seed_contracts};
+use super::{
+    edit::ContractDraft,
+    mock::seed_contracts,
+    models::{today, Contract},
+};
 
 const CONTRACTS_KEY: &str = "termwork.contracts.v2";
 const MOCK_MODE_KEY: &str = "termwork.use-mock-data.v1";
-const CONFIRM_DELETE_KEY: &str = "termwork.confirm-delete.v1";
 const DRAFT_KEY: &str = "termwork.contract-draft.v2";
 const MOCK_DRAFT_KEY: &str = "termwork.mock-contract-draft.v2";
 
@@ -16,7 +17,6 @@ const MOCK_DRAFT_KEY: &str = "termwork.mock-contract-draft.v2";
 pub(crate) struct ContractStore {
     current_date: Signal<NaiveDate>,
     mock_mode: Signal<bool>,
-    confirm_delete: Signal<bool>,
     saved_contracts: Signal<Vec<Contract>>,
     mock_contracts: Signal<Vec<Contract>>,
     saved_draft: Signal<ContractDraft>,
@@ -45,8 +45,6 @@ pub(crate) fn use_contract_store_provider() {
         }
     });
     let mock_mode = use_signal(|| LocalStorage::get(&MOCK_MODE_KEY.to_string()).unwrap_or(false));
-    let confirm_delete =
-        use_signal(|| LocalStorage::get(&CONFIRM_DELETE_KEY.to_string()).unwrap_or(true));
     let saved_contracts = use_signal(|| {
         if mock_mode() {
             Vec::new()
@@ -63,7 +61,6 @@ pub(crate) fn use_contract_store_provider() {
     use_context_provider(|| ContractStore {
         current_date,
         mock_mode,
-        confirm_delete,
         saved_contracts,
         mock_contracts,
         saved_draft,
@@ -87,15 +84,6 @@ impl ContractStore {
                 .set(LocalStorage::get(&CONTRACTS_KEY.to_string()).unwrap_or_default());
         }
         self.mock_mode.set(enabled);
-    }
-
-    pub(crate) fn confirms_deletion(self) -> bool {
-        (self.confirm_delete)()
-    }
-
-    pub(crate) fn set_confirm_delete(mut self, enabled: bool) {
-        LocalStorage::set(CONFIRM_DELETE_KEY.to_string(), &enabled);
-        self.confirm_delete.set(enabled);
     }
 
     pub(crate) fn new_contract_draft(self) -> Signal<ContractDraft> {

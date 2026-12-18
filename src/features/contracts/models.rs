@@ -1,7 +1,351 @@
 use chrono::{Datelike, Days, Local, Months, NaiveDate};
+use dioxus_i18n::t;
 use serde::{Deserialize, Serialize};
 
-use super::Status;
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+pub enum Status {
+    Pending,
+    Active,
+    Cancelled,
+    Ended,
+}
+
+impl Status {
+    pub const ALL: [Self; 4] = [Self::Pending, Self::Active, Self::Cancelled, Self::Ended];
+
+    pub fn value(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Active => "active",
+            Self::Cancelled => "cancelled",
+            Self::Ended => "ended",
+        }
+    }
+
+    pub fn from_value(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|status| status.value() == value)
+    }
+
+    pub fn label(self) -> String {
+        match self {
+            Self::Pending => t!("status-pending"),
+            Self::Active => t!("status-active"),
+            Self::Cancelled => t!("status-cancelled"),
+            Self::Ended => t!("status-ended"),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BillingCycle {
+    Monthly,
+    Quarterly,
+    SemiAnnual,
+    Yearly,
+}
+
+impl BillingCycle {
+    pub fn label(self) -> String {
+        match self {
+            Self::Monthly => t!("billing-monthly"),
+            Self::Quarterly => t!("billing-quarterly"),
+            Self::SemiAnnual => t!("billing-semiannual"),
+            Self::Yearly => t!("billing-yearly"),
+        }
+    }
+
+    pub fn months(self) -> u32 {
+        match self {
+            Self::Monthly => 1,
+            Self::Quarterly => 3,
+            Self::SemiAnnual => 6,
+            Self::Yearly => 12,
+        }
+    }
+
+    pub fn from_months(months: u32) -> Option<Self> {
+        match months {
+            1 => Some(Self::Monthly),
+            3 => Some(Self::Quarterly),
+            6 => Some(Self::SemiAnnual),
+            12 => Some(Self::Yearly),
+            _ => None,
+        }
+    }
+
+    pub fn monthly_cents(self, amount_cents: u64) -> u64 {
+        amount_cents / u64::from(self.months())
+    }
+
+    pub fn next_payment_from(self, start: NaiveDate, today: NaiveDate) -> Option<NaiveDate> {
+        if start >= today {
+            return Some(start);
+        }
+        let elapsed =
+            (today.year() - start.year()) * 12 + today.month() as i32 - start.month() as i32;
+        let months = self.months();
+        let elapsed = (elapsed as u32 / months) * months;
+        let date = start.checked_add_months(Months::new(elapsed))?;
+        if date < today {
+            start.checked_add_months(Months::new(elapsed + months))
+        } else {
+            Some(date)
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+pub enum ReminderChannel {
+    InApp,
+    Email,
+    Ics,
+}
+
+impl ReminderChannel {
+    pub fn label(self) -> String {
+        match self {
+            Self::InApp => t!("channel-app"),
+            Self::Email => t!("channel-email"),
+            Self::Ics => t!("channel-calendar"),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+pub enum DocumentType {
+    Contract,
+    Invoice,
+    CancellationConfirmation,
+    Other,
+}
+
+impl DocumentType {
+    pub fn label(self) -> String {
+        match self {
+            Self::Contract => t!("document-contract"),
+            Self::Invoice => t!("document-invoice"),
+            Self::CancellationConfirmation => t!("document-cancellation"),
+            Self::Other => t!("other"),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct Category {
+    pub id: String,
+    pub name: String,
+    pub slug: String,
+    pub icon: String,
+    pub color: String,
+    pub is_system: bool,
+    pub sort_order: u16,
+    pub is_active: bool,
+}
+
+impl Category {
+    pub fn display_name(&self) -> String {
+        if !self.is_system {
+            return self.name.clone();
+        }
+        let key = match self.id.as_str() {
+            "energy" => "category-energy",
+            "telecom" => "category-telecom",
+            "insurance" => "category-insurance",
+            "streaming" => "category-streaming",
+            "housing" => "category-housing",
+            "mobility" => "category-mobility",
+            "finance" => "category-finance",
+            "other" => "category-other",
+            _ => return self.name.clone(),
+        };
+        t!(key)
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct BillingSchedule {
+    pub id: String,
+    pub contract_id: String,
+    pub amount_cents: u64,
+    pub currency: String,
+    pub billing_cycle: BillingCycle,
+    pub valid_from: Option<String>,
+    pub change_reason: Option<String>,
+    pub next_billing_date: Option<String>,
+    pub payment_method: Option<String>,
+}
+
+impl BillingSchedule {
+    pub fn start_date(&self) -> Option<NaiveDate> {
+        self.valid_from.as_deref().and_then(parse_date)
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct Document {
+    pub id: String,
+    pub contract_id: String,
+    pub title: String,
+    pub doc_type: DocumentType,
+    pub file_path_or_key: String,
+    pub mime_type: String,
+    pub uploaded_at: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct ReminderRule {
+    pub id: String,
+    pub contract_id: String,
+    pub days_before_deadline: u16,
+    pub scheduled_date: Option<String>,
+    pub channel: ReminderChannel,
+    pub is_enabled: bool,
+    pub last_triggered_at: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct Basics {
+    pub provider_name: String,
+    pub category: Category,
+    pub status: Status,
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct BillingSchedules {
+    pub billing_schedules: Vec<BillingSchedule>,
+}
+
+impl BillingSchedules {
+    pub fn ordered(&self) -> Vec<&BillingSchedule> {
+        let mut schedules: Vec<_> = self.billing_schedules.iter().collect();
+        schedules.sort_by_key(|schedule| schedule.start_date());
+        schedules
+    }
+
+    pub fn periods(&self) -> Vec<(&BillingSchedule, Option<NaiveDate>)> {
+        let schedules = self.ordered();
+        schedules
+            .iter()
+            .enumerate()
+            .map(|(index, schedule)| {
+                let end = schedules
+                    .get(index + 1)
+                    .and_then(|next| next.start_date())
+                    .and_then(|date| date.pred_opt());
+                (*schedule, end)
+            })
+            .collect()
+    }
+
+    pub fn current_at(&self, today: NaiveDate) -> Option<&BillingSchedule> {
+        self.billing_schedules
+            .iter()
+            .filter(|schedule| schedule.start_date().is_none_or(|date| date <= today))
+            .max_by_key(|schedule| schedule.start_date())
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct Details {
+    pub contract_number: Option<String>,
+    pub customer_number: Option<String>,
+    pub cancellation_url_or_email: Option<String>,
+    pub notes: Option<String>,
+    pub documents: Vec<Document>,
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct ReminderRules {
+    pub uses_defaults: bool,
+    pub reminder_rules: Vec<ReminderRule>,
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct Contract {
+    pub id: String,
+    pub basics: Basics,
+    pub term_deadlines: TermDeadlines,
+    pub billing_schedules: BillingSchedules,
+    pub details: Details,
+    pub reminder_rules: ReminderRules,
+}
+
+impl Contract {
+    pub fn current_billing_term(&self, today: NaiveDate) -> Option<&BillingSchedule> {
+        self.billing_schedules.current_at(today)
+    }
+}
+
+pub fn monthly_cents(contract: &Contract, today: NaiveDate, currency: &str) -> u64 {
+    contract
+        .current_billing_term(today)
+        .filter(|schedule| schedule.currency == currency)
+        .map_or(0, |schedule| {
+            schedule.billing_cycle.monthly_cents(schedule.amount_cents)
+        })
+}
+
+pub fn format_billing_amount(schedule: &BillingSchedule) -> String {
+    format_amount(schedule.amount_cents, &schedule.currency)
+}
+
+pub fn format_amount(cents: impl Into<u128>, currency: &str) -> String {
+    match currency {
+        "EUR" => format_euro(cents).replace(',', &t!("decimal-separator")),
+        "USD" => format!("$ {}", display_decimal_amount(cents)),
+        "GBP" => format!("£ {}", display_decimal_amount(cents)),
+        _ => format!("{} {currency}", display_decimal_amount(cents)),
+    }
+}
+
+pub fn format_euro(cents: impl Into<u128>) -> String {
+    format!("€ {}", format_decimal_amount(cents))
+}
+
+pub fn display_decimal_amount(cents: impl Into<u128>) -> String {
+    format_decimal_amount(cents).replace(',', &t!("decimal-separator"))
+}
+
+pub fn format_decimal_amount(cents: impl Into<u128>) -> String {
+    let cents = cents.into();
+    format!("{},{:02}", cents / 100, cents % 100)
+}
+
+pub fn is_valid_date(value: &str) -> bool {
+    parse_date(value).is_some()
+}
+
+pub fn categories() -> Vec<Category> {
+    [
+        ("energy", "Energie & Strom", "⚡", "#eab308"),
+        ("telecom", "Mobilfunk & Internet", "📶", "#0d9488"),
+        ("insurance", "Versicherungen", "🛡️", "#2563eb"),
+        ("streaming", "Streaming & Abos", "🎬", "#8b5cf6"),
+        ("housing", "Wohnen & Haushalt", "🏠", "#e67e22"),
+        ("mobility", "Mobilität", "🚗", "#22a05b"),
+        ("finance", "Finanzen & Bank", "💳", "#6366f1"),
+        ("other", "Sonstiges", "◦", "#73736c"),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, (slug, name, icon, color))| Category {
+        id: slug.to_string(),
+        name: name.to_string(),
+        slug: slug.to_string(),
+        icon: icon.to_string(),
+        color: color.to_string(),
+        is_system: true,
+        sort_order: index as u16,
+        is_active: true,
+    })
+    .collect()
+}
+
+pub fn category_for(category_id: &str) -> Option<Category> {
+    categories()
+        .into_iter()
+        .find(|category| category.id == category_id)
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ContractModel {
@@ -26,21 +370,21 @@ impl ContractModel {
         }
     }
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::MonthlySubscription | Self::Recurring => "Regelmäßige Verlängerung",
-            Self::OpenEnded => "Unbefristeter Vertrag",
-            Self::Fixed => "Befristeter Vertrag",
-            Self::Unknown => "Noch unbekannt",
+            Self::MonthlySubscription | Self::Recurring => t!("model-recurring"),
+            Self::OpenEnded => t!("model-open"),
+            Self::Fixed => t!("model-fixed"),
+            Self::Unknown => t!("not-yet-known"),
         }
     }
 
-    pub fn explanation(self) -> &'static str {
+    pub fn explanation(self) -> String {
         match self {
-            Self::MonthlySubscription | Self::Recurring => "Verlängert sich automatisch nach der gewählten Laufzeit, zum Beispiel monatlich oder jährlich.",
-            Self::OpenEnded => "Läuft weiter, bis du kündigst.",
-            Self::Fixed => "Endet automatisch zu einem bestimmten Datum.",
-            Self::Unknown => "Du kannst die Vertragsbedingungen später ergänzen.",
+            Self::MonthlySubscription | Self::Recurring => t!("model-recurring-help"),
+            Self::OpenEnded => t!("model-open-help"),
+            Self::Fixed => t!("model-fixed-help"),
+            Self::Unknown => t!("model-unknown-help"),
         }
     }
 
@@ -83,21 +427,12 @@ impl DurationUnit {
         }
     }
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Days => "Tage",
-            Self::Weeks => "Wochen",
-            Self::Months => "Monate",
-            Self::Years => "Jahre",
-        }
-    }
-
-    fn singular(self) -> &'static str {
-        match self {
-            Self::Days => "Tag",
-            Self::Weeks => "Woche",
-            Self::Months => "Monat",
-            Self::Years => "Jahr",
+            Self::Days => t!("days"),
+            Self::Weeks => t!("weeks"),
+            Self::Months => t!("months"),
+            Self::Years => t!("years"),
         }
     }
 }
@@ -114,12 +449,13 @@ impl TermDuration {
     }
 
     pub fn label(self) -> String {
-        let unit = if self.value == 1 {
-            self.unit.singular()
-        } else {
-            self.unit.label()
+        let key = match self.unit {
+            DurationUnit::Days => "duration-days",
+            DurationUnit::Weeks => "duration-weeks",
+            DurationUnit::Months => "duration-months",
+            DurationUnit::Years => "duration-years",
         };
-        format!("{} {unit}", self.value)
+        t!(key, count: self.value)
     }
 
     pub fn months(self) -> Option<u32> {
@@ -132,9 +468,9 @@ impl TermDuration {
 
     pub fn renewal_label(self) -> String {
         match self.months() {
-            Some(1) => "Monatlich".to_string(),
-            Some(12) => "Jährlich".to_string(),
-            _ => format!("Alle {}", self.label()),
+            Some(1) => t!("renewal-monthly"),
+            Some(12) => t!("renewal-yearly"),
+            _ => t!("renewal-every", duration: self.label()),
         }
     }
 
@@ -186,10 +522,10 @@ pub enum TermEventKind {
 }
 
 impl TermEventKind {
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Cancellation => "Kündigen bis",
-            Self::End => "Vertragsende",
+            Self::Cancellation => t!("cancel-by"),
+            Self::End => t!("contract-end"),
         }
     }
 }
@@ -256,11 +592,11 @@ impl TermDeadlines {
     pub fn notice_label(&self) -> String {
         match self.notice {
             Some(notice) if notice.value == 0 && self.model.is_recurring() => {
-                "Bis zur nächsten Verlängerung".to_string()
+                t!("until-renewal")
             }
-            Some(notice) if notice.value == 0 => "Ohne zusätzliche Frist".to_string(),
+            Some(notice) if notice.value == 0 => t!("no-extra-notice"),
             Some(notice) => notice.label(),
-            None => "Unbekannt".to_string(),
+            None => t!("unknown"),
         }
     }
 
@@ -420,22 +756,45 @@ pub fn parse_date(value: &str) -> Option<NaiveDate> {
         .filter(|date| (1..=9999).contains(&date.year()))
 }
 
-pub fn display_date(date: NaiveDate) -> String {
-    date.format("%d.%m.%Y").to_string()
-}
-
 pub fn days_remaining(date: NaiveDate, today: NaiveDate) -> String {
     match (date - today).num_days() {
-        0 => "Heute".to_string(),
-        1 => "Noch 1 Tag".to_string(),
-        n if n > 1 => format!("Noch {n} Tage"),
-        _ => "Termin verstrichen".to_string(),
+        0 => t!("today"),
+        count if count > 0 => t!("days-remaining", count: count),
+        _ => t!("deadline-expired"),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn normalizes_billing_cycles_to_monthly_cents() {
+        assert_eq!(BillingCycle::Quarterly.monthly_cents(3000), 1000);
+        assert_eq!(BillingCycle::Yearly.monthly_cents(12000), 1000);
+        assert_eq!(format_euro(12345u64), "€ 123,45");
+    }
+
+    #[test]
+    fn suggested_billing_dates_keep_the_original_day_of_month() {
+        let start = parse_date("2025-01-31").unwrap();
+        assert_eq!(
+            BillingCycle::Monthly.next_payment_from(start, parse_date("2025-02-01").unwrap()),
+            parse_date("2025-02-28")
+        );
+        assert_eq!(
+            BillingCycle::Monthly.next_payment_from(start, parse_date("2025-03-01").unwrap()),
+            parse_date("2025-03-31")
+        );
+        assert_eq!(
+            BillingCycle::Monthly.next_payment_from(start, parse_date("2025-03-31").unwrap()),
+            parse_date("2025-03-31")
+        );
+        assert_eq!(
+            BillingCycle::Monthly.next_payment_from(start, parse_date("2025-01-01").unwrap()),
+            Some(start)
+        );
+    }
 
     fn date(value: &str) -> NaiveDate {
         parse_date(value).unwrap()

@@ -56,6 +56,8 @@
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
   --text-2xl: 1.75rem;
+  --text-3xl: 2.125rem;
+  --weight-light: 300;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -63,6 +65,10 @@
   --leading-tight: 1.25;
   --leading-normal: 1.5;
   --leading-loose: 1.65;
+  --tracking-tight: -0.02em;
+  --tracking-tighter: -0.04em;
+  --tracking-display: -0.06em;
+  --tracking-wide: 0.1em;
 
   /* Abstände */
   --space-0: 0;
@@ -83,6 +89,7 @@
   --radius-xl: 1.6875rem;
   --radius-full: 999px;
   --border-width: 1px;
+  --border-width-strong: 2px;
   --focus-width: 2px;
   --focus-offset: 2px;
   --shadow-sm: 0 1px 3px light-dark(rgb(20 20 17 / 5%), rgb(0 0 0 / 20%));
@@ -90,6 +97,8 @@
   --shadow-card: 0 2px 12px light-dark(rgb(20 20 17 / 4%), rgb(0 0 0 / 14%));
   --shadow-float: 0 12px 32px light-dark(rgb(20 20 17 / 10%), rgb(0 0 0 / 35%));
   --shadow-sheet: 0 -12px 35px light-dark(rgb(17 17 17 / 16%), rgb(0 0 0 / 45%));
+  --blur-overlay: 5px;
+  --layer-raised: 1;
   --layer-sticky: 10;
   --layer-overlay: 25;
   --layer-modal: 40;
@@ -100,9 +109,14 @@
   --duration-slow: 320ms;
   --duration-spinner: 800ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --scale-pressed: 0.97;
 
   /* Mobile Maße */
   --touch-target: 2.75rem;
+  --touch-target-lg: 3.5rem;
+  --icon-sm: 1.125rem;
+  --icon-md: 1.25rem;
+  --icon-lg: 1.5rem;
   --screen-gutter: var(--space-4);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -122,14 +136,4 @@
 :root:has(.AppShell[data-ui-theme="dark"]),
 .AppShell[data-ui-theme="dark"] {
   color-scheme: dark;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root,
-  .AppShell {
-    --duration-fast: 0ms;
-    --duration-normal: 0ms;
-    --duration-slow: 0ms;
-    --duration-spinner: 0ms;
-  }
 }

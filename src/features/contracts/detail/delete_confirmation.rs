@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 use crate::components::{Button, ButtonVariant, Dialog, ViewHeading};
 
@@ -22,17 +23,17 @@ pub(super) fn DeleteConfirmation(
             on_dismiss: dismiss,
             on_close_animation_end: on_cancel,
             header: rsx! {
-                ViewHeading { title_id: TITLE_ID, title: "Vertrag löschen?" }
+                ViewHeading { title_id: TITLE_ID, title: t!("delete-contract-question") }
             },
             content: rsx! {
                 p { id: DESCRIPTION_ID, class: "ContractDeleteConfirmation__text",
-                    "Möchtest du den Vertrag „{provider}“ wirklich endgültig löschen?"
+                    {t!("delete-contract-description", provider: provider.as_str())}
                 }
                 div { class: "Dialog__actions",
                     Button {
                         variant: ButtonVariant::Soft,
                         onclick: move |_| dismiss.call(()),
-                        "Abbrechen"
+                        {t!("cancel")}
                     }
                     Button {
                         variant: ButtonVariant::Danger,
@@ -42,7 +43,7 @@ pub(super) fn DeleteConfirmation(
                                 on_confirm.call(());
                             }
                         },
-                        "Endgültig löschen"
+                        {t!("delete-permanently")}
                     }
                 }
             },

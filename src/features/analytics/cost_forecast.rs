@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use chrono::{Datelike, Months, NaiveDate};
 
-use crate::domain::{parse_date, BillingCycle, Contract, Status};
+use crate::features::contracts::models::{parse_date, BillingCycle, Contract, Status};
 
 const MONTH_COUNT: usize = 12;
 
@@ -138,7 +138,7 @@ fn payment_in_month(cycle: BillingCycle, anchor: NaiveDate, month: NaiveDate) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{
+    use crate::features::contracts::models::{
         category_for, Basics, BillingSchedule, BillingSchedules, Details, ReminderRules,
         TermDeadlines,
     };

@@ -1,13 +1,17 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    app::AppContext,
     components::{
         icons::{CopyCheckIcon, CopyIcon},
         Button, ButtonIcon, ButtonVariant, Divider, Select, SelectOption, Textarea,
     },
-    domain::{format_date, Details, Document, DocumentType},
-    features::contracts::edit::{ContractDraft, ContractFormId, ContractStep},
+    features::contracts::{
+        edit::{ContractDraft, ContractFormId, ContractStep},
+        models::{Details, Document, DocumentType},
+    },
 };
 
 use super::{new_ids, optional_text, ContractSectionHeading, DetailRow, FormField};
@@ -55,11 +59,9 @@ impl DetailsDraft {
         );
         let mut documents = self.documents.clone();
         for document in &mut documents {
-            document.title = optional_text(&document.title)
-                .ok_or("Bitte gib einen Titel für jedes Dokument ein.")?;
-            document.file_path_or_key = optional_text(&document.file_path_or_key).ok_or(
-                "Bitte gib einen Dateipfad oder Speicherschlüssel für jedes Dokument ein.",
-            )?;
+            document.title = optional_text(&document.title).ok_or("validation-document-title")?;
+            document.file_path_or_key =
+                optional_text(&document.file_path_or_key).ok_or("validation-document-path")?;
             if document.id.is_empty() {
                 document.id = ids.next().expect("Document ID available");
                 document.contract_id = id.to_string();
@@ -80,19 +82,20 @@ pub(in crate::features::contracts) fn SectionDetails(
     details: Details,
     contract_id: String,
 ) -> Element {
+    let date_format = use_context::<AppContext>().date_format();
     rsx! {
         section { class: "ContractSection",
             ContractSectionHeading { step: ContractStep::Details, contract_id }
             dl { class: "ContractSection__facts",
-                CopyDetailRow { label: "Vertragsnummer", value: details.contract_number }
-                CopyDetailRow { label: "Kundennummer", value: details.customer_number }
-                CopyDetailRow { label: "Kontakt für Kündigung", value: details.cancellation_url_or_email }
+                CopyDetailRow { label: t!("contract-number"), value: details.contract_number }
+                CopyDetailRow { label: t!("customer-number"), value: details.customer_number }
+                CopyDetailRow { label: t!("cancellation-contact"), value: details.cancellation_url_or_email }
             }
-            h3 { "Notizen & Besonderheiten" }
-            p { class: "ContractSection__notes", {details.notes.as_deref().unwrap_or("Keine Notizen hinterlegt.")} }
-            h3 { "Unterlagen" }
+            h3 { {t!("notes")} }
+            p { class: "ContractSection__notes", {details.notes.clone().unwrap_or_else(|| t!("notes-empty"))} }
+            h3 { {t!("documents")} }
             if details.documents.is_empty() {
-                p { "Keine Unterlagen hinterlegt." }
+                p { {t!("documents-empty")} }
             } else {
                 ul { class: "ContractSection__list",
                     for document in details.documents {
@@ -103,7 +106,7 @@ pub(in crate::features::contracts) fn SectionDetails(
                                 p { "{document.mime_type}" }
                             }
                             if !document.uploaded_at.is_empty() {
-                                p { "Hochgeladen am {format_date(&document.uploaded_at)}" }
+                                p { {t!("uploaded-date", date: date_format.format_date(&document.uploaded_at))} }
                             }
                         }
                     }
@@ -114,7 +117,10 @@ pub(in crate::features::contracts) fn SectionDetails(
 }
 
 #[component]
-fn CopyDetailRow(label: &'static str, #[props(!optional)] value: Option<String>) -> Element {
+fn CopyDetailRow(
+    #[props(into)] label: String,
+    #[props(!optional)] value: Option<String>,
+) -> Element {
     let mut result = use_signal(|| None::<bool>);
     let Some(value) = value.filter(|value| !value.is_empty()) else {
         return rsx! { DetailRow { label, value: None } };
@@ -127,7 +133,7 @@ fn CopyDetailRow(label: &'static str, #[props(!optional)] value: Option<String>)
                 span { "{value}" }
                 Button {
                     variant: ButtonVariant::Icon,
-                    aria_label: "{label} kopieren",
+                    aria_label: t!("copy-label", label: label.as_str()),
                     onclick: move |_| {
                         let copy = document::eval("await navigator.clipboard.writeText(await dioxus.recv()); return null;");
                         let sent = copy.send(&value).is_ok();
@@ -143,9 +149,9 @@ fn CopyDetailRow(label: &'static str, #[props(!optional)] value: Option<String>)
                 }
                 span { class: "CopyDetailRow__status", role: "status",
                     match result() {
-                        Some(true) => "Kopiert",
-                        Some(false) => "Kopieren fehlgeschlagen",
-                        None => "",
+                        Some(true) => t!("copied"),
+                        Some(false) => t!("copy-failed"),
+                        None => String::new(),
                     }
                 }
             }
@@ -161,22 +167,22 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
 
     rsx! {
         FormField {
-            id: "number", label: "Vertragsnummer",
+            id: "number", label: t!("contract-number"),
             value: details.contract_number.clone(),
             on_change: move |value| draft.write().details.contract_number = value,
         }
         FormField {
-            id: "customer", label: "Kundennummer",
+            id: "customer", label: t!("customer-number"),
             value: details.customer_number.clone(),
             on_change: move |value| draft.write().details.customer_number = value,
         }
         FormField {
-            id: "contact", label: "Link oder E-Mail für Kündigung",
+            id: "contact", label: t!("cancellation-link"),
             value: details.cancellation_url_or_email.clone(),
             on_change: move |value| draft.write().details.cancellation_url_or_email = value,
         }
         div { class: "CreateContract__field",
-            label { r#for: "{notes_id}", "Notizen & Besonderheiten" }
+            label { r#for: "{notes_id}", {t!("notes")} }
             Textarea {
                 id: "{notes_id}",
                 rows: "4",
@@ -192,14 +198,14 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
 
                 rsx! {
                     fieldset { class: "ContractForm__group",
-                        legend { "Unterlage {index + 1}" }
+                        legend { {t!("document-index", index: index + 1)} }
                         FormField {
-                            id: format!("document-{index}-title"), label: "Titel",
+                            id: format!("document-{index}-title"), label: t!("title"),
                             value: document.title.clone(),
                             on_change: move |value| draft.write().details.documents[index].title = value,
                         }
                         div { class: "CreateContract__field",
-                            label { r#for: "{type_id}", "Dokumenttyp" }
+                            label { r#for: "{type_id}", {t!("document-type")} }
                             Select {
                                 id: "{type_id}",
                                 value: doc_type,
@@ -212,24 +218,24 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
                             }
                         }
                         FormField {
-                            id: format!("document-{index}-path"), label: "Dateipfad oder Speicherschlüssel",
+                            id: format!("document-{index}-path"), label: t!("document-path"),
                             value: document.file_path_or_key.clone(),
                             on_change: move |value| draft.write().details.documents[index].file_path_or_key = value,
                         }
                         FormField {
-                            id: format!("document-{index}-mime"), label: "MIME-Typ",
+                            id: format!("document-{index}-mime"), label: t!("mime-type"),
                             value: document.mime_type.clone(),
                             on_change: move |value| draft.write().details.documents[index].mime_type = value,
                         }
                         FormField {
-                            id: format!("document-{index}-uploaded-at"), label: "Hochgeladen am",
+                            id: format!("document-{index}-uploaded-at"), label: t!("uploaded-at"),
                             value: document.uploaded_at.clone(),
                             on_change: move |value| draft.write().details.documents[index].uploaded_at = value,
                         }
                         Button {
                             variant: ButtonVariant::IconText(ButtonIcon::Trash),
                             onclick: move |_| { draft.write().details.documents.remove(index); },
-                            "Unterlage entfernen"
+                            {t!("document-remove")}
                         }
                     }
                 }
@@ -247,7 +253,7 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
                 mime_type: String::new(),
                 uploaded_at: String::new(),
             }),
-            "Unterlage hinzufügen"
+            {t!("document-add")}
         }
     }
 }

@@ -1,10 +1,13 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     components::{Badge, BadgeVariant, Input, SegmentControl, SegmentOption},
-    domain::{categories, Basics, Category, Status},
-    features::contracts::edit::{ContractDraft, ContractFormId, ContractStep},
+    features::contracts::{
+        edit::{ContractDraft, ContractFormId, ContractStep},
+        models::{categories, Basics, Category, Status},
+    },
 };
 
 use super::{optional_text, ContractSectionHeading, DetailRow};
@@ -43,12 +46,8 @@ impl BasicsDraft {
 
     pub(in crate::features::contracts) fn build(&self) -> Result<Basics, &'static str> {
         Ok(Basics {
-            provider_name: optional_text(&self.provider_name)
-                .ok_or("Bitte gib einen Anbieter oder Vertragsnamen ein.")?,
-            category: self
-                .category
-                .clone()
-                .ok_or("Bitte wähle eine Kategorie aus.")?,
+            provider_name: optional_text(&self.provider_name).ok_or("validation-provider")?,
+            category: self.category.clone().ok_or("validation-category")?,
             status: self.status,
         })
     }
@@ -72,15 +71,15 @@ pub(in crate::features::contracts) fn SectionBasics(
             ContractSectionHeading { step: ContractStep::Basics, contract_id }
             dl { class: "ContractSection__facts",
                 DetailRow {
-                    label: "Anbieter / Vertrag",
+                    label: t!("provider"),
                     value: Some(basics.provider_name),
                 }
                 DetailRow {
-                    label: "Kategorie",
-                    value: Some(format!("{} {}", basics.category.icon, basics.category.name)),
+                    label: t!("category"),
+                    value: Some(format!("{} {}", basics.category.icon, basics.category.display_name())),
                 }
                 div { class: "DetailRow",
-                    dt { "Status" }
+                    dt { {t!("status")} }
                     dd {
                         Badge {
                             variant: status_badge_variant(basics.status),
@@ -119,10 +118,10 @@ pub(in crate::features::contracts) fn FormBasics(mut draft: Signal<ContractDraft
 
     rsx! {
         div { class: "CreateContract__field",
-            label { r#for: "{provider_id}", "Anbieter / Vertrag *" }
+            label { r#for: "{provider_id}", {t!("provider-required")} }
             Input {
                 id: "{provider_id}",
-                placeholder: "z. B. Vodafone CableMax",
+                placeholder: t!("provider-placeholder"),
                 required: true,
                 value: basics.provider_name.clone(),
                 on_value_change: move |value| draft.write().basics.provider_name = value,
@@ -130,14 +129,14 @@ pub(in crate::features::contracts) fn FormBasics(mut draft: Signal<ContractDraft
         }
         SegmentControl {
             id: category_id,
-            label: "Kategorie *",
+            label: t!("category-required"),
             value: selected_id.unwrap_or_default(),
             required: true,
             options: options.iter().map(|category| SegmentOption {
                 value: category.id.clone(),
                 label: rsx! {
                     span { aria_hidden: "true", "{category.icon} " }
-                    "{category.name}"
+                    "{category.display_name()}"
                 },
             }).collect(),
             on_value_change: move |value: String| {
@@ -148,7 +147,7 @@ pub(in crate::features::contracts) fn FormBasics(mut draft: Signal<ContractDraft
         }
         SegmentControl {
             id: status_id,
-            label: "Status",
+            label: t!("status"),
             value: basics.status.value(),
             options: Status::ALL.into_iter().map(|status| SegmentOption {
                 value: status.value().to_string(),

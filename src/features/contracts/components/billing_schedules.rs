@@ -1,18 +1,20 @@
 use chrono::NaiveDate;
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    app::AppContext,
     components::{
-        Badge, BadgeVariant, Button, ButtonIcon, ButtonVariant, Divider, Info, MultiInput,
+        Badge, BadgeVariant, Button, ButtonIcon, ButtonVariant, Divider, MultiInput, Notification,
         SelectOption,
-    },
-    domain::{
-        display_date, format_date, format_decimal_amount, format_euro, parse_date, BillingCycle,
-        BillingSchedule, BillingSchedules, TermDeadlines, TermDuration,
     },
     features::contracts::{
         edit::{ContractDraft, ContractFormId, ContractStep},
+        models::{
+            format_billing_amount, format_decimal_amount, parse_date, BillingCycle,
+            BillingSchedule, BillingSchedules, TermDeadlines, TermDuration,
+        },
         store::ContractStore,
     },
 };
@@ -41,12 +43,12 @@ struct BillingScheduleDraft {
     payment_method: String,
 }
 
-impl Default for BillingScheduleDraft {
-    fn default() -> Self {
+impl BillingScheduleDraft {
+    fn new(currency: &str) -> Self {
         Self {
             id: None,
             amount: String::new(),
-            currency: "EUR".to_string(),
+            currency: currency.to_string(),
             billing_cycle: None,
             valid_from: None,
             change_reason: String::new(),
@@ -125,16 +127,17 @@ impl BillingScheduleDraft {
 }
 
 impl BillingSchedulesDraft {
-    fn row_mut(&mut self, index: usize) -> &mut BillingScheduleDraft {
+    fn row_mut(&mut self, index: usize, currency: &str) -> &mut BillingScheduleDraft {
         if self.0.is_empty() {
-            self.0.push(BillingScheduleDraft::default());
+            self.0.push(BillingScheduleDraft::new(currency));
         }
         &mut self.0[index]
     }
 
-    fn add(&mut self) {
-        self.row_mut(0);
-        self.0.push(BillingScheduleDraft::default());
+    fn add(&mut self, currency: &str) {
+        self.row_mut(0, currency);
+        let row = BillingScheduleDraft::new(&self.0.last().unwrap().currency);
+        self.0.push(row);
     }
 
     pub(in crate::features::contracts) fn build(
@@ -155,19 +158,15 @@ impl BillingSchedulesDraft {
             if first && row.amount.trim().is_empty() {
                 continue;
             }
-            let amount_cents = amount_cents(&row.amount).ok_or(
-                "Bitte gib einen gültigen Betrag mit höchstens zwei Nachkommastellen ein.",
-            )?;
-            let valid_from = optional_date(
-                &row.valid_from(terms, first),
-                "Bitte gib unter „Gültig ab“ ein gültiges Datum ein.",
-            )?;
+            let amount_cents = amount_cents(&row.amount).ok_or("validation-amount")?;
+            let valid_from =
+                optional_date(&row.valid_from(terms, first), "validation-price-start")?;
             if !first && valid_from.is_none() {
-                return Err("Bitte gib an, ab wann die neuen Kosten gelten.");
+                return Err("validation-price-start-required");
             }
             if let Some(start) = valid_from.as_deref().and_then(parse_date) {
                 if previous_start.is_some_and(|previous| start <= previous) {
-                    return Err("Das Datum unter „Gültig ab“ muss nach dem Beginn der vorherigen Kosten liegen.");
+                    return Err("validation-price-start-order");
                 }
                 previous_start = Some(start);
             }
@@ -184,7 +183,7 @@ impl BillingSchedulesDraft {
                 change_reason: optional_text(&row.change_reason),
                 next_billing_date: optional_date(
                     &row.next_billing_date(terms, today, first),
-                    "Bitte gib ein gültiges Abbuchungsdatum ein.",
+                    "validation-payment-date",
                 )?,
                 payment_method: optional_text(&row.payment_method),
             });
@@ -210,23 +209,12 @@ fn amount_cents(value: &str) -> Option<u64> {
     whole.checked_mul(100)?.checked_add(fraction)
 }
 
-pub(in crate::features::contracts) fn format_billing_amount(schedule: &BillingSchedule) -> String {
-    format_amount(schedule.amount_cents, &schedule.currency)
-}
-
-pub(crate) fn format_amount(cents: impl Into<u128>, currency: &str) -> String {
-    if currency == "EUR" {
-        format_euro(cents)
-    } else {
-        format!("{} {currency}", format_decimal_amount(cents))
-    }
-}
-
 #[component]
 pub(in crate::features::contracts) fn SectionBillingSchedules(
     schedules: BillingSchedules,
     contract_id: String,
 ) -> Element {
+    let date_format = use_context::<AppContext>().date_format();
     let today = use_context::<ContractStore>().today();
     let current_id = schedules.current_at(today).map(|term| term.id.as_str());
     let periods = schedules.periods();
@@ -235,26 +223,26 @@ pub(in crate::features::contracts) fn SectionBillingSchedules(
         section { class: "BillingSchedule",
             ContractSectionHeading { step: ContractStep::BillingSchedules, contract_id }
             if periods.is_empty() {
-                Info {
-                    headline: "Keine Kosten hinterlegt.",
-                    description: "Trage den Betrag und das Zahlungsintervall ein, um deine Vertragskosten zu erfassen.",
+                Notification {
+                    headline: t!("costs-empty"),
+                    description: t!("costs-empty-description"),
                 }
             } else {
                 ol { class: "BillingSchedule__list",
                     for (term, end) in periods {
                         {
                             let (class, badge) = if term.start_date().is_some_and(|start| start > today) {
-                                ("BillingSchedule__item BillingSchedule__item--upcoming", Some((BadgeVariant::Warning, "Geplant")))
+                                ("BillingSchedule__item BillingSchedule__item--upcoming", Some((BadgeVariant::Warning, t!("status-pending"))))
                             } else if current_id == Some(term.id.as_str()) {
-                                ("BillingSchedule__item BillingSchedule__item--current", Some((BadgeVariant::Success, "Aktuell")))
+                                ("BillingSchedule__item BillingSchedule__item--current", Some((BadgeVariant::Success, t!("current"))))
                             } else {
                                 ("BillingSchedule__item", None)
                             };
                             let period = match (term.valid_from.as_deref(), end) {
-                                (Some(from), Some(to)) => format!("{} – {}", format_date(from), display_date(to)),
-                                (Some(from), None) => format!("Ab {} (unbefristet)", format_date(from)),
-                                (None, Some(to)) => format!("Bis {}", display_date(to)),
-                                (None, None) => "Startdatum offen".to_string(),
+                                (Some(from), Some(to)) => format!("{} – {}", date_format.format_date(from), date_format.display_date(to)),
+                                (Some(from), None) => t!("price-period-from", date: date_format.format_date(from)),
+                                (None, Some(to)) => t!("price-period-until", date: date_format.display_date(to)),
+                                (None, None) => t!("price-start-open"),
                             };
                             rsx! {
                                 li { key: "{term.id}", class,
@@ -269,10 +257,10 @@ pub(in crate::features::contracts) fn SectionBillingSchedules(
                                         p { class: "BillingSchedule__reason", "{reason}" }
                                     }
                                     if let Some(date) = term.next_billing_date.as_deref() {
-                                        p { class: "BillingSchedule__period", "Nächste Abbuchung · {format_date(date)}" }
+                                        p { class: "BillingSchedule__period", {t!("next-payment-date", date: date_format.format_date(date))} }
                                     }
                                     if let Some(method) = term.payment_method.as_deref() {
-                                        p { class: "BillingSchedule__period", "Zahlungsart · {method}" }
+                                        p { class: "BillingSchedule__period", {t!("payment-method-value", method: method)} }
                                     }
                                 }
                             }
@@ -292,7 +280,8 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
     let today = use_context::<ContractStore>().today();
     let data = draft.read();
     let terms = data.term_deadlines.build(today).unwrap_or_default();
-    let empty = [BillingScheduleDraft::default()];
+    let currency = use_context::<AppContext>().currency().as_str();
+    let empty = [BillingScheduleDraft::new(currency)];
     let schedules = if data.billing_schedules.0.is_empty() {
         &empty[..]
     } else {
@@ -304,7 +293,7 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
             if index > 0 { Divider {} }
             {
                 let first = index == 0;
-                let amount_label = if first { "Betrag" } else { "Neuer Betrag" };
+                let amount_label = if first { t!("amount") } else { t!("new-amount") };
                 let billing_cycle = row.billing_cycle(&terms, first);
                 let cycle = CYCLES.iter().find(|(cycle, _)| *cycle == billing_cycle).unwrap().1;
                 let valid_from = row.valid_from(&terms, first);
@@ -312,61 +301,64 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
                 let show_payment_suggestion = first && row.next_billing_date.is_none() && !next_billing_date.is_empty();
                 rsx! {
                     fieldset { class: "ContractForm__group",
-                        aria_label: first.then_some("Kosten"),
+                        aria_label: first.then_some(t!("costs")),
                         if !first {
-                            legend { "Kostenerhöhung {index}" }
+                            legend { {t!("price-increase-index", index: index)} }
                         }
                         MultiInput {
                             id: form_id.field(&format!("billing-{index}-amount")),
                             unit_id: form_id.field(&format!("billing-{index}-cycle")),
                             label: amount_label,
-                            unit_label: "Zahlungsintervall",
+                            unit_label: t!("billing-cycle"),
                             inputmode: "decimal",
                             value: row.amount.clone(),
                             unit: cycle,
                             unit_options: CYCLES.map(|(cycle, value)| SelectOption::new(value, cycle.label())).to_vec(),
-                            on_value_change: move |value| draft.write().billing_schedules.row_mut(index).amount = value,
+                            on_value_change: move |value| draft.write().billing_schedules.row_mut(index, currency).amount = value,
                             on_unit_change: move |value| {
                                 if let Some((cycle, _)) = CYCLES.into_iter().find(|(_, option)| *option == value) {
-                                    draft.write().billing_schedules.row_mut(index).billing_cycle = Some(cycle);
+                                    draft.write().billing_schedules.row_mut(index, currency).billing_cycle = Some(cycle);
                                 }
                             },
                         }
-                        if first {
-                            p { class: "ContractForm__help ContractForm__help--attached", "Leer lassen, wenn du noch keine Kosten hinterlegen möchtest." }
+                        p { class: "ContractForm__help ContractForm__help--attached",
+                            {t!("currency-value", currency: row.currency.as_str())}
+                            if first {
+                                " · " {t!("costs-optional")}
+                            }
                         }
                         div { class: "CreateContract__fieldRow BillingScheduleForm__dates",
                             FormField {
-                                id: format!("billing-{index}-from"), label: "Gültig ab", input_type: "date",
+                                id: format!("billing-{index}-from"), label: t!("valid-from"), input_type: "date",
                                 value: valid_from,
-                                on_change: move |value| draft.write().billing_schedules.row_mut(index).valid_from = Some(value),
+                                on_change: move |value| draft.write().billing_schedules.row_mut(index, currency).valid_from = Some(value),
                             }
                             FormField {
-                                id: format!("billing-{index}-next-date"), label: "Nächste Abbuchung", input_type: "date",
+                                id: format!("billing-{index}-next-date"), label: t!("next-payment"), input_type: "date",
                                 value: next_billing_date,
-                                on_change: move |value| draft.write().billing_schedules.row_mut(index).next_billing_date = Some(value),
+                                on_change: move |value| draft.write().billing_schedules.row_mut(index, currency).next_billing_date = Some(value),
                             }
                         }
                         if show_payment_suggestion {
-                            p { class: "ContractForm__help ContractForm__help--attached", "Das Abbuchungsdatum ist ein Vorschlag anhand von Beginn und Zahlungsintervall. Passe es bei Bedarf an." }
+                            p { class: "ContractForm__help ContractForm__help--attached", {t!("payment-suggestion")} }
                         }
                         if !first {
                             FormField {
-                                id: format!("billing-{index}-reason"), label: "Grund für die Kostenerhöhung",
+                                id: format!("billing-{index}-reason"), label: t!("price-increase-reason"),
                                 value: row.change_reason.clone(),
-                                on_change: move |value| draft.write().billing_schedules.row_mut(index).change_reason = value,
+                                on_change: move |value| draft.write().billing_schedules.row_mut(index, currency).change_reason = value,
                             }
                         }
                         FormField {
-                            id: format!("billing-{index}-payment"), label: "Zahlungsart",
+                            id: format!("billing-{index}-payment"), label: t!("payment-method"),
                             value: row.payment_method.clone(),
-                            on_change: move |value| draft.write().billing_schedules.row_mut(index).payment_method = value,
+                            on_change: move |value| draft.write().billing_schedules.row_mut(index, currency).payment_method = value,
                         }
                         if !first {
                             Button {
                                 variant: ButtonVariant::IconText(ButtonIcon::Trash),
                                 onclick: move |_| { draft.write().billing_schedules.0.remove(index); },
-                                "Kostenerhöhung entfernen"
+                                {t!("price-increase-remove")}
                             }
                         }
                     }
@@ -376,8 +368,8 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
         Divider {}
         Button {
             variant: ButtonVariant::IconText(ButtonIcon::Plus),
-            onclick: move |_| draft.write().billing_schedules.add(),
-            "Kostenerhöhung"
+            onclick: move |_| draft.write().billing_schedules.add(currency),
+            {t!("price-increase")}
         }
     }
 }
@@ -385,8 +377,8 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{ContractModel, DurationUnit};
     use crate::features::contracts::mock::seed_contracts;
+    use crate::features::contracts::models::{ContractModel, DurationUnit};
 
     #[test]
     fn editing_amount_preserves_the_saved_currency() {
@@ -395,17 +387,19 @@ mod tests {
         schedules.billing_schedules[0].currency = "CHF".to_string();
 
         let mut draft = BillingSchedulesDraft::from(&schedules);
-        draft.0[0].amount = "32,10".to_string();
+        draft.row_mut(0, "USD").amount = "32,10".to_string();
 
         let saved = draft
             .build(
                 &contract.id,
                 &contract.term_deadlines,
-                crate::domain::today(),
+                crate::features::contracts::models::today(),
             )
             .unwrap();
         assert_eq!(saved.billing_schedules[0].amount_cents, 3210);
         assert_eq!(saved.billing_schedules[0].currency, "CHF");
+        draft.add("USD");
+        assert_eq!(draft.0[1].currency, "CHF");
     }
 
     fn date(value: &str) -> NaiveDate {
@@ -431,7 +425,7 @@ mod tests {
             .unwrap()
             .billing_schedules
             .is_empty());
-        let row = draft.row_mut(0);
+        let row = draft.row_mut(0, "USD");
         assert_eq!(row.valid_from(&terms, true), "2025-03-14");
         assert_eq!(row.billing_cycle(&terms, true), BillingCycle::Yearly);
         assert_eq!(row.next_billing_date(&terms, today, true), "2027-03-14");
@@ -440,10 +434,11 @@ mod tests {
             .unwrap()
             .billing_schedules
             .is_empty());
-        draft.row_mut(0).amount = "120".to_string();
+        draft.row_mut(0, "USD").amount = "120".to_string();
         let saved = draft.build("contract", &terms, today).unwrap();
         let price = &saved.billing_schedules[0];
         assert_eq!(price.amount_cents, 12000);
+        assert_eq!(price.currency, "USD");
         assert_eq!(price.billing_cycle, BillingCycle::Yearly);
         assert_eq!(price.valid_from.as_deref(), Some("2025-03-14"));
         assert_eq!(price.next_billing_date.as_deref(), Some("2027-03-14"));
@@ -454,7 +449,7 @@ mod tests {
         let mut terms = annual_terms();
         let today = date("2026-12-17");
         let mut draft = BillingSchedulesDraft::default();
-        let row = draft.row_mut(0);
+        let row = draft.row_mut(0, "EUR");
         row.amount = "10".to_string();
         row.valid_from = Some("2025-04-01".to_string());
         row.billing_cycle = Some(BillingCycle::Quarterly);
@@ -473,13 +468,13 @@ mod tests {
         let terms = annual_terms();
         let today = date("2026-12-17");
         let mut draft = BillingSchedulesDraft::default();
-        draft.row_mut(0).amount = "120".to_string();
-        draft.add();
-        draft.row_mut(1).amount = "20".to_string();
-        draft.row_mut(1).valid_from = Some("2027-02-01".to_string());
-        draft.add();
-        draft.row_mut(2).amount = "30".to_string();
-        draft.row_mut(2).valid_from = Some("2028-03-01".to_string());
+        draft.row_mut(0, "EUR").amount = "120".to_string();
+        draft.add("EUR");
+        draft.row_mut(1, "EUR").amount = "20".to_string();
+        draft.row_mut(1, "EUR").valid_from = Some("2027-02-01".to_string());
+        draft.add("EUR");
+        draft.row_mut(2, "EUR").amount = "30".to_string();
+        draft.row_mut(2, "EUR").valid_from = Some("2028-03-01".to_string());
         let saved = draft.build("contract", &terms, today).unwrap();
         let periods = saved.periods();
         assert_eq!(periods[0].1, Some(date("2027-01-31")));
@@ -501,15 +496,15 @@ mod tests {
         let terms = annual_terms();
         let today = date("2026-12-17");
         let mut draft = BillingSchedulesDraft::default();
-        draft.row_mut(0).amount = "12".to_string();
-        draft.add();
-        draft.row_mut(1).amount = "15".to_string();
+        draft.row_mut(0, "EUR").amount = "12".to_string();
+        draft.add("EUR");
+        draft.row_mut(1, "EUR").amount = "15".to_string();
         assert!(draft.build("contract", &terms, today).is_err());
-        draft.row_mut(1).valid_from = Some("2025-03-14".to_string());
+        draft.row_mut(1, "EUR").valid_from = Some("2025-03-14".to_string());
         assert!(draft.build("contract", &terms, today).is_err());
-        draft.row_mut(1).valid_from = Some("2025-03-13".to_string());
+        draft.row_mut(1, "EUR").valid_from = Some("2025-03-13".to_string());
         assert!(draft.build("contract", &terms, today).is_err());
-        draft.row_mut(1).valid_from = Some("2025-03-15".to_string());
+        draft.row_mut(1, "EUR").valid_from = Some("2025-03-15".to_string());
         assert!(draft.build("contract", &terms, today).is_ok());
     }
 }

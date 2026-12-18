@@ -1,7 +1,7 @@
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
-use crate::domain::{
+use crate::features::contracts::models::{
     parse_date, ContractModel, DurationUnit, ManualDeadline, Status, TermDeadlines, TermDuration,
 };
 
@@ -120,22 +120,16 @@ impl TermDeadlinesDraft {
         &self,
         today: NaiveDate,
     ) -> Result<TermDeadlines, &'static str> {
-        let start_date = optional_date(
-            &self.start_date,
-            "Bitte gib einen gültigen Vertragsbeginn ein.",
-        )?;
-        let end_date = optional_date(&self.end_date, "Bitte gib ein gültiges Vertragsende ein.")?;
-        let term_start_date = optional_date(
-            &self.term_start_date,
-            "Bitte gib einen gültigen Laufzeitbeginn ein.",
-        )?;
+        let start_date = optional_date(&self.start_date, "validation-contract-start")?;
+        let end_date = optional_date(&self.end_date, "validation-contract-end")?;
+        let term_start_date = optional_date(&self.term_start_date, "validation-term-start")?;
         if start_date
             .as_deref()
             .and_then(parse_date)
             .zip(end_date.as_deref().and_then(parse_date))
             .is_some_and(|(start, end)| start > end)
         {
-            return Err("Das Vertragsende muss am oder nach dem Vertragsbeginn liegen.");
+            return Err("validation-contract-end-order");
         }
         if term_start_date
             .as_deref()
@@ -143,17 +137,15 @@ impl TermDeadlinesDraft {
             .zip(end_date.as_deref().and_then(parse_date))
             .is_some_and(|(start, end)| start > end)
         {
-            return Err("Der Laufzeitbeginn muss vor oder am Vertragsende liegen.");
+            return Err("validation-term-start-order");
         }
         let first_term = if self.model.has_first_term() {
-            self.first_term
-                .build("Bitte gib eine gültige erste Laufzeit ein.")?
+            self.first_term.build("validation-first-term")?
         } else {
             None
         };
         let renewal = if self.model.is_recurring() {
-            self.renewal_draft()
-                .build("Bitte gib eine gültige Verlängerung ein.")?
+            self.renewal_draft().build("validation-renewal")?
         } else {
             None
         };
@@ -163,8 +155,8 @@ impl TermDeadlinesDraft {
                 NoticeMode::UntilEnd => Some(TermDuration::new(0, DurationUnit::Days)),
                 NoticeMode::Period => Some(
                     self.notice
-                        .build("Bitte gib eine gültige Kündigungsfrist ein.")?
-                        .ok_or("Bitte gib die Dauer der Kündigungsfrist ein.")?,
+                        .build("validation-notice")?
+                        .ok_or("validation-notice-required")?,
                 ),
             }
         } else {
@@ -180,10 +172,7 @@ impl TermDeadlinesDraft {
             term_start_date,
             manual_deadline: None,
         };
-        if let Some(date) = optional_date(
-            &self.manual_deadline,
-            "Bitte gib einen gültigen Kündigungstermin ein.",
-        )? {
+        if let Some(date) = optional_date(&self.manual_deadline, "validation-cancellation-date")? {
             let previous = self
                 .original
                 .as_ref()
@@ -210,7 +199,7 @@ impl TermDeadlinesDraft {
                 .zip(parse_date(&date))
                 .is_some_and(|(end, deadline)| deadline > end)
             {
-                return Err("Der Kündigungstermin muss spätestens am Ende der Laufzeit liegen.");
+                return Err("validation-cancellation-order");
             }
             terms.manual_deadline = Some(ManualDeadline { date, period_end });
         }

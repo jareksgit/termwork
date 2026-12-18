@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
 use crate::{
     app::Route,
@@ -8,7 +9,8 @@ use crate::{
 
 use super::{
     super::components::{
-        FormBasics, FormBillingSchedules, FormDetails, FormReminderRules, FormTermDeadlines,
+        ContractFormSteps, FormBasics, FormBillingSchedules, FormDetails, FormReminderRules,
+        FormTermDeadlines,
     },
     form::{ContractDraft, ContractFormActions, ContractFormId, ContractStep},
 };
@@ -44,14 +46,11 @@ pub(crate) fn ContractEditView(id: Option<String>, section: Option<String>) -> E
     };
     let (title, subtitle) = match &contract {
         Some(contract) => (
-            "Vertrag bearbeiten",
+            t!("edit-contract"),
             Some(contract.basics.provider_name.clone()),
         ),
-        None if is_new => (
-            "Vertrag hinzufügen",
-            Some("Zum Speichern reichen Anbieter und Kategorie.".to_string()),
-        ),
-        None => ("Vertrag nicht gefunden", None),
+        None if is_new => (t!("contract-add"), Some(t!("save-minimum"))),
+        None => (t!("contract-not-found"), None),
     };
     let has_form = is_new || contract.is_some();
     let return_to = contract
@@ -87,9 +86,12 @@ pub(crate) fn ContractEditView(id: Option<String>, section: Option<String>) -> E
                             variant: ButtonVariant::Primary,
                             submit: true,
                             form: form_id.form(),
-                            "Speichern"
+                            {t!("save")}
                         }
                     }),
+                }
+                if has_form {
+                    ContractFormSteps { step: step() }
                 }
             },
             content: rsx! {
@@ -108,12 +110,12 @@ pub(crate) fn ContractEditView(id: Option<String>, section: Option<String>) -> E
                         },
                     }
                 } else {
-                    p { "Dieser Vertrag ist nicht mehr verfügbar." }
+                    p { {t!("contract-unavailable")} }
                     div { class: "Dialog__actions Dialog__actions--end",
                         Button {
                             variant: ButtonVariant::Soft,
                             onclick: move |_| closing.set(true),
-                            "Schließen"
+                            {t!("close")}
                         }
                     }
                 }
@@ -135,18 +137,17 @@ fn ContractForm(
     let mut error = use_signal(|| None::<(ContractStep, &'static str)>);
     let mut saved = use_signal(|| false);
     let current_step = step();
-    let index = current_step as usize;
     use_context_provider(|| form_id);
 
     use_effect(move || {
         let current_step = step();
         let target = if error().is_some_and(|(error_step, _)| error_step == current_step) {
-            ".CreateContract__error"
+            " .CreateContract__error"
         } else {
-            ".CreateContract__step"
+            ""
         };
         document::eval(&format!(
-            "document.querySelector('#{} {target}')?.scrollIntoView({{block: 'nearest'}});",
+            "document.querySelector('#{}{target}')?.scrollIntoView({{block: 'start'}});",
             form_id.form(),
         ));
     });
@@ -170,20 +171,16 @@ fn ContractForm(
                         return;
                     }
                     Err(SaveContractError::Missing) => {
-                        error.set(Some((step(), "Dieser Vertrag ist nicht mehr verfügbar.")));
+                        error.set(Some((step(), "contract-unavailable")));
                         return;
                     }
                 }
                 saved.set(true);
                 on_saved.call(());
             },
-            div { class: "CreateContract__step", aria_live: "polite",
-                p { "Schritt {index + 1} von {ContractStep::ALL.len()}" }
-                h2 { "{current_step.label()}" }
-            }
             if let Some((error_step, message)) = error() {
                 if error_step == current_step {
-                    p { class: "CreateContract__error", role: "alert", "{message}" }
+                    p { class: "CreateContract__error", role: "alert", {t!(message)} }
                 }
             }
             match current_step {
