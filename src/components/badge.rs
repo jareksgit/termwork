@@ -13,7 +13,7 @@ pub(crate) enum BadgeVariant {
 #[component]
 pub(crate) fn Badge(
     #[props(default)] variant: BadgeVariant,
-    #[props(into)] label: String,
+    label: Element,
     #[props(into)] icon: Option<String>,
 ) -> Element {
     let class = match variant {
@@ -29,7 +29,7 @@ pub(crate) fn Badge(
             if let Some(icon) = icon {
                 span { aria_hidden: "true", "{icon}" }
             }
-            "{label}"
+            {label}
         }
     }
 }

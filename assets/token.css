@@ -15,6 +15,13 @@
   --color-control-border: light-dark(#85867d, #66675f);
   --color-sheet-grab: light-dark(#92938b, #73746c);
   --color-scrim: light-dark(rgb(15 16 13 / 45%), rgb(0 0 0 / 65%));
+  --background-nav: linear-gradient(
+    to top,
+    light-dark(rgb(245 245 242 / 82%), rgb(15 15 18 / 82%)) 0%,
+    light-dark(rgb(245 245 242 / 55%), rgb(15 15 18 / 55%)) 65%,
+    transparent 100%
+  );
+  --mask-nav: linear-gradient(to bottom, transparent, black var(--space-3));
   --background-overlay:
     radial-gradient(transparent 70%, light-dark(rgb(0 0 0 / 80%), rgb(255 255 255 / 80%))) 0 0 / 4px 4px repeat,
     linear-gradient(light-dark(rgb(255 255 255 / 40%), rgb(0 0 0 / 40%)), light-dark(rgb(255 255 255 / 40%), rgb(0 0 0 / 40%))) 0 0 / 100% 100% no-repeat;
@@ -24,6 +31,11 @@
   --color-fixed-dark: #10110f;
   --color-fixed-light: #ffffff;
 
+  /* Markenfarben aus fristen-icon.svg */
+  --color-brand-green: #2bd2b1;
+  --color-brand-orange: #ff9659;
+  --color-brand-red: #e54d3d;
+
   /* Interaktion */
   --color-action: light-dark(#171815, #f2f2ed);
   --color-action-hover: light-dark(#30312c, #ffffff);
@@ -31,17 +43,17 @@
   --color-on-action: light-dark(#ffffff, #171815);
   --color-action-subtle: var(--color-surface-subtle);
   --color-focus: light-dark(rgb(23 24 21 / 10%), rgb(242 242 237 / 12%));
-  --color-accent: light-dark(#0d9488, #50c8b9);
+  --color-accent: light-dark(color-mix(in srgb, var(--color-brand-green) 72%, black), var(--color-brand-green));
 
   /* Status */
   --color-info: light-dark(#205994, #83b9f4);
   --color-info-subtle: light-dark(#edf5ff, #1f2c3b);
-  --color-success: light-dark(#216b3f, #61c88a);
-  --color-success-subtle: light-dark(#eaf7ef, #1d3326);
-  --color-warning: light-dark(#96500d, #f0ad5d);
-  --color-warning-subtle: light-dark(#fff3e5, #3c2d1d);
-  --color-danger: light-dark(#a33a38, #ffaaa5);
-  --color-danger-subtle: light-dark(#fcebea, #442725);
+  --color-success: light-dark(color-mix(in srgb, var(--color-brand-green) 58%, black), var(--color-brand-green));
+  --color-success-subtle: color-mix(in srgb, var(--color-brand-green) 14%, var(--color-surface));
+  --color-warning: light-dark(color-mix(in srgb, var(--color-brand-orange) 60%, black), var(--color-brand-orange));
+  --color-warning-subtle: color-mix(in srgb, var(--color-brand-orange) 14%, var(--color-surface));
+  --color-danger: light-dark(color-mix(in srgb, var(--color-brand-red) 75%, black), color-mix(in srgb, var(--color-brand-red) 75%, white));
+  --color-danger-subtle: color-mix(in srgb, var(--color-brand-red) 14%, var(--color-surface));
   --color-badge-contrast-text: light-dark(#000000, #ffffff);
   --color-badge-contrast-background: light-dark(#ffffff, #000000);
   --color-hero-muted: light-dark(#c3c4bd, #62635d);
@@ -98,6 +110,7 @@
   --shadow-float: 0 12px 32px light-dark(rgb(20 20 17 / 10%), rgb(0 0 0 / 35%));
   --shadow-sheet: 0 -12px 35px light-dark(rgb(17 17 17 / 16%), rgb(0 0 0 / 45%));
   --blur-overlay: 5px;
+  --blur-nav: 12px;
   --layer-raised: 1;
   --layer-sticky: 10;
   --layer-overlay: 25;

@@ -1,7 +1,8 @@
 mod basics;
 mod billing_schedules;
-mod contract_form_steps;
+mod category_label;
 mod cost_summary_card;
+mod deadline_badge;
 mod details;
 mod form_card_action;
 mod form_row;
@@ -13,8 +14,9 @@ pub(super) use basics::{status_badge_variant, BasicsDraft, FormBasics};
 pub(super) use billing_schedules::{
     BillingSchedulesDraft, FormBillingSchedules, SectionBillingSchedules,
 };
-pub(super) use contract_form_steps::ContractFormSteps;
+pub(crate) use category_label::CategoryLabel;
 pub(crate) use cost_summary_card::CostSummaryCard;
+pub(super) use deadline_badge::DeadlineBadge;
 pub(super) use details::{DetailsDraft, FormDetails, SectionDetails};
 use form_card_action::FormCardAction;
 use form_row::FormRow;
@@ -31,9 +33,13 @@ use crate::{
 use super::edit::ContractFormId;
 
 #[component]
-fn DetailRow(#[props(into)] label: String, #[props(!optional)] value: Option<String>) -> Element {
+fn DetailRow(
+    #[props(into)] label: String,
+    #[props(!optional)] value: Option<String>,
+    #[props(default)] stacked: bool,
+) -> Element {
     rsx! {
-        div { class: "DetailRow",
+        div { class: if stacked { "DetailRow DetailRow--stacked" } else { "DetailRow" },
             dt { "{label}" }
             dd { {value.as_deref().unwrap_or("—")} }
         }

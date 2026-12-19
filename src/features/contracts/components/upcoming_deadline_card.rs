@@ -4,9 +4,10 @@ use dioxus_i18n::t;
 
 use crate::{
     app::{AppContext, Route},
-    components::{Badge, BadgeVariant},
-    features::contracts::models::{days_remaining, Contract, TermEvent},
+    features::contracts::models::{Contract, TermEvent},
 };
+
+use super::DeadlineBadge;
 
 #[component]
 pub(crate) fn UpcomingDeadlineCard(
@@ -16,11 +17,6 @@ pub(crate) fn UpcomingDeadlineCard(
 ) -> Element {
     let date_format = use_context::<AppContext>().date_format();
     let days = (event.date - today).num_days();
-    let variant = match days {
-        0..=7 => BadgeVariant::Danger,
-        8..=30 => BadgeVariant::Warning,
-        _ => BadgeVariant::Neutral,
-    };
 
     rsx! {
         Link {
@@ -28,7 +24,7 @@ pub(crate) fn UpcomingDeadlineCard(
             class: "UpcomingDeadlines__card",
             div { class: "UpcomingDeadlines__heading",
                 strong { class: "UpcomingDeadlines__provider", "{contract.basics.provider_name}" }
-                Badge { variant, label: days_remaining(event.date, today) }
+                DeadlineBadge { date: event.date, today }
             }
             div { class: "UpcomingDeadlines__event",
                 span { "{event.kind.label()}" }

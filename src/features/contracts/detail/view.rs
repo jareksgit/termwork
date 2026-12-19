@@ -3,19 +3,17 @@ use dioxus_i18n::t;
 
 use crate::{
     app::{AppContext, Route},
-    components::{icons::EditIcon, Badge, Button, ButtonIcon, ButtonLink, ButtonVariant, Notification},
+    components::{icons::EditIcon, Badge, ButtonLink, ButtonVariant, Notification},
     features::contracts::{
-        models::{days_remaining, format_billing_amount, Status, TermEvent, TermEventKind},
+        models::{format_billing_amount, Status, TermEvent, TermEventKind},
         store::ContractStore,
     },
 };
 
 use super::super::components::{
-    status_badge_variant, CostSummaryCard, SectionBillingSchedules, SectionDetails,
-    SectionTermDeadlines,
+    status_badge_variant, CategoryLabel, CostSummaryCard, DeadlineBadge, SectionBillingSchedules,
+    SectionDetails, SectionTermDeadlines,
 };
-
-use super::delete_confirmation::DeleteConfirmation;
 
 const TITLE_ID: &str = "contract-details-title";
 
@@ -25,13 +23,7 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
     let contract = store.find(&id);
     let today = store.today();
     let date_format = use_context::<AppContext>().date_format();
-    let provider = contract
-        .as_ref()
-        .map(|contract| contract.basics.provider_name.clone());
     let has_contract = contract.is_some();
-    let mut confirming_delete = use_signal(|| false);
-    let nav = use_navigator();
-    let delete_id = id.clone();
 
     use_effect(|| {
         document::eval("window.scrollTo(0, 0);");
@@ -76,18 +68,18 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
                     rsx! {
                         div { class: "ContractDetails",
                             CostSummaryCard {
-                                label: contract.basics.provider_name.clone(),
+                                label: rsx! { CategoryLabel { category: contract.basics.category.clone() } },
+                                title: contract.basics.provider_name.clone(),
                                 title_id: TITLE_ID,
                                 value,
-                                status: rsx! { Badge { variant: status_badge_variant(status), label: status.label(), icon: "●" } },
+                                status: rsx! { Badge { variant: status_badge_variant(status), label: rsx! { "{status.label()}" }, icon: "●" } },
                                 interval: billing_label,
-                                primary_detail: format!("{} {}", contract.basics.category.icon, contract.basics.category.display_name()),
                                 additional: rsx! {
                                     div { class: "CostSummaryCard__highlight",
                                         if let Some(event) = event {
                                             span { "{event.kind.label()} · {date_format.display_date(event.date)}" }
                                             if status != Status::Ended {
-                                                strong { "{days_remaining(event.date, today)}" }
+                                                DeadlineBadge { date: event.date, today }
                                             }
                                         } else {
                                             span { {t!("no-known-deadline")} }
@@ -99,31 +91,12 @@ pub(crate) fn ContractDetailView(id: String) -> Element {
                             SectionTermDeadlines { terms: contract.term_deadlines, status, today, dates }
                             SectionDetails { details: contract.details }
                         }
-                        div { class: "ContractDetailView__actions",
-                            Button {
-                                variant: ButtonVariant::IconText(ButtonIcon::Trash),
-                                onclick: move |_| confirming_delete.set(true),
-                                {t!("delete-contract")}
-                            }
-                        }
                     }
                 }
             } else {
                 Notification {
                     headline: t!("contract-not-found"),
                     description: t!("contract-unavailable"),
-                }
-            }
-        }
-        if confirming_delete() {
-            if let Some(provider) = provider {
-                DeleteConfirmation {
-                    provider,
-                    on_cancel: move |_| confirming_delete.set(false),
-                    on_confirm: move |_| {
-                        store.delete(&delete_id);
-                        nav.replace(Route::Contracts {});
-                    },
                 }
             }
         }

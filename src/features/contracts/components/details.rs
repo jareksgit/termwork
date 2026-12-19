@@ -4,10 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     app::AppContext,
-    components::{
-        icons::{CopyCheckIcon, CopyIcon},
-        Button, ButtonIcon, ButtonVariant, Select, SelectOption, Textarea,
-    },
+    components::{Button, ButtonIcon, ButtonVariant, Select, SelectOption, Textarea},
     features::contracts::{
         edit::{ContractDraft, ContractFormId},
         models::{Details, Document, DocumentType},
@@ -82,20 +79,18 @@ pub(in crate::features::contracts) fn SectionDetails(
     details: Details,
 ) -> Element {
     let date_format = use_context::<AppContext>().date_format();
+    let notes = details.notes.filter(|notes| !notes.trim().is_empty());
     rsx! {
         section { class: "ContractSection",
             h2 { {t!("contract-details")} }
             dl { class: "ContractSection__facts",
-                CopyDetailRow { label: t!("contract-number"), value: details.contract_number }
-                CopyDetailRow { label: t!("customer-number"), value: details.customer_number }
-                CopyDetailRow { label: t!("cancellation-contact"), value: details.cancellation_url_or_email }
+                DetailRow { label: t!("contract-number"), value: details.contract_number.filter(|value| !value.is_empty()) }
+                DetailRow { label: t!("customer-number"), value: details.customer_number.filter(|value| !value.is_empty()) }
+                DetailRow { label: t!("cancellation-contact"), value: details.cancellation_url_or_email.filter(|value| !value.is_empty()) }
+                DetailRow { label: t!("notes"), stacked: notes.is_some(), value: notes }
             }
-            h3 { {t!("notes")} }
-            p { class: "ContractSection__notes", {details.notes.clone().unwrap_or_else(|| t!("notes-empty"))} }
-            h3 { {t!("documents")} }
-            if details.documents.is_empty() {
-                p { {t!("documents-empty")} }
-            } else {
+            if !details.documents.is_empty() {
+                h3 { {t!("documents")} }
                 ul { class: "ContractSection__list",
                     for document in details.documents {
                         li { key: "{document.id}",
@@ -108,49 +103,6 @@ pub(in crate::features::contracts) fn SectionDetails(
                                 p { {t!("uploaded-date", date: date_format.format_date(&document.uploaded_at))} }
                             }
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-#[component]
-fn CopyDetailRow(
-    #[props(into)] label: String,
-    #[props(!optional)] value: Option<String>,
-) -> Element {
-    let mut result = use_signal(|| None::<bool>);
-    let Some(value) = value.filter(|value| !value.is_empty()) else {
-        return rsx! { DetailRow { label, value: None } };
-    };
-
-    rsx! {
-        div { class: "DetailRow CopyDetailRow",
-            dt { "{label}" }
-            dd { class: "CopyDetailRow__value",
-                span { "{value}" }
-                Button {
-                    variant: ButtonVariant::Icon,
-                    aria_label: t!("copy-label", label: label.as_str()),
-                    onclick: move |_| {
-                        let copy = document::eval("await navigator.clipboard.writeText(await dioxus.recv()); return null;");
-                        let sent = copy.send(&value).is_ok();
-                        spawn(async move {
-                            result.set(Some(sent && copy.join::<()>().await.is_ok()));
-                        });
-                    },
-                    if result() == Some(true) {
-                        CopyCheckIcon {}
-                    } else {
-                        CopyIcon {}
-                    }
-                }
-                span { class: "CopyDetailRow__status", role: "status",
-                    match result() {
-                        Some(true) => t!("copied"),
-                        Some(false) => t!("copy-failed"),
-                        None => String::new(),
                     }
                 }
             }

@@ -125,7 +125,6 @@ pub struct Category {
     pub id: String,
     pub name: String,
     pub slug: String,
-    pub icon: String,
     pub color: String,
     pub is_system: bool,
     pub sort_order: u16,
@@ -317,22 +316,21 @@ pub fn is_valid_date(value: &str) -> bool {
 
 pub fn categories() -> Vec<Category> {
     [
-        ("energy", "Energie & Strom", "⚡", "#eab308"),
-        ("telecom", "Mobilfunk & Internet", "📶", "#0d9488"),
-        ("insurance", "Versicherungen", "🛡️", "#2563eb"),
-        ("streaming", "Streaming & Abos", "🎬", "#8b5cf6"),
-        ("housing", "Wohnen & Haushalt", "🏠", "#e67e22"),
-        ("mobility", "Mobilität", "🚗", "#22a05b"),
-        ("finance", "Finanzen & Bank", "💳", "#6366f1"),
-        ("other", "Sonstiges", "◦", "#73736c"),
+        ("energy", "Energie & Strom", "#eab308"),
+        ("telecom", "Mobilfunk & Internet", "#0d9488"),
+        ("insurance", "Versicherungen", "#2563eb"),
+        ("streaming", "Streaming & Abos", "#8b5cf6"),
+        ("housing", "Wohnen & Haushalt", "#e67e22"),
+        ("mobility", "Mobilität", "#22a05b"),
+        ("finance", "Finanzen & Bank", "#6366f1"),
+        ("other", "Sonstiges", "#73736c"),
     ]
     .into_iter()
     .enumerate()
-    .map(|(index, (slug, name, icon, color))| Category {
+    .map(|(index, (slug, name, color))| Category {
         id: slug.to_string(),
         name: name.to_string(),
         slug: slug.to_string(),
-        icon: icon.to_string(),
         color: color.to_string(),
         is_system: true,
         sort_order: index as u16,

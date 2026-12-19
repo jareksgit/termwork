@@ -2,7 +2,8 @@ use dioxus::prelude::*;
 
 #[component]
 pub(crate) fn CostSummaryCard(
-    label: String,
+    label: Element,
+    title: Option<String>,
     title_id: Option<&'static str>,
     value: String,
     status: Option<Element>,
@@ -15,12 +16,11 @@ pub(crate) fn CostSummaryCard(
     rsx! {
         section { class: "CostSummaryCard",
             div { class: "CostSummaryCard__heading",
-                if let Some(title_id) = title_id {
-                    h1 { id: title_id, class: "CostSummaryCard__label", "{label}" }
-                } else {
-                    div { class: "CostSummaryCard__label", "{label}" }
-                }
+                div { class: "CostSummaryCard__label", {label} }
                 {status}
+            }
+            if let Some(title) = title {
+                h1 { id: title_id, class: "CostSummaryCard__title", "{title}" }
             }
             div { class: "CostSummaryCard__total",
                 span { "{value}" }

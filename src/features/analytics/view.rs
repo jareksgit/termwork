@@ -5,7 +5,7 @@ use crate::{
     app::AppContext,
     components::{Notification, ViewHeading},
     features::contracts::{
-        components::MonthlyFixedCostsCard,
+        components::{CategoryLabel, MonthlyFixedCostsCard},
         models::{categories, format_amount, monthly_cents, Contract, Status},
         store::ContractStore,
     },
@@ -85,7 +85,7 @@ pub(crate) fn AnalyticsView() -> Element {
                             rsx! {
                                 div { class: "AnalyticsView__categoryBreakdown",
                                     div { class: "AnalyticsView__breakdownHeading",
-                                        span { "{category.icon} {category.display_name()}" }
+                                        CategoryLabel { category: category.clone() }
                                         strong { "{format_amount(category_total, currency)}" }
                                     }
                                     div { class: "AnalyticsView__progressTrack",

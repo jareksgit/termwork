@@ -1,6 +1,6 @@
 use super::models::{
     category_for, Basics, BillingCycle, BillingSchedule, BillingSchedules, Contract, ContractModel,
-    Details, Document, DocumentType, DurationUnit, ReminderChannel, ReminderRule, ReminderRules,
+    Details, DurationUnit, ReminderChannel, ReminderRule, ReminderRules,
     Status, TermDeadlines, TermDuration,
 };
 
@@ -147,20 +147,7 @@ fn sample_contract(
             customer_number: Some(customer_number.to_string()),
             cancellation_url_or_email: Some(cancellation_contact.to_string()),
             notes: None,
-            documents: vec![Document {
-                id: format!("{id}-document-1"),
-                contract_id: contract_id.clone(),
-                title: "Vertragsunterlagen".to_string(),
-                doc_type: match category_id {
-                    "energy" => DocumentType::Invoice,
-                    "insurance" => DocumentType::CancellationConfirmation,
-                    "housing" => DocumentType::Other,
-                    _ => DocumentType::Contract,
-                },
-                file_path_or_key: "documents/contract.pdf".to_string(),
-                mime_type: "application/pdf".to_string(),
-                uploaded_at: valid_from.to_string(),
-            }],
+            documents: Vec::new(),
         },
         reminder_rules: ReminderRules {
             uses_defaults: false,

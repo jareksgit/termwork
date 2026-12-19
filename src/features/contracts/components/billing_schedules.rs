@@ -6,20 +6,20 @@ use serde::{Deserialize, Serialize};
 use crate::{
     app::AppContext,
     components::{
-        Badge, BadgeVariant, Button, ButtonIcon, ButtonVariant, InputLayout, MultiInput,
-        Notification, SelectOption, icons::{PlusIcon, TrashIcon},
+        icons::{PlusIcon, TrashIcon},
+        Badge, BadgeVariant, InputLayout, MultiInput, Notification, SelectOption,
     },
     features::contracts::{
         edit::{ContractDraft, ContractFormId},
         models::{
-            BillingCycle, BillingSchedule, BillingSchedules, TermDeadlines, TermDuration,
             currency_symbol, format_billing_amount, format_decimal_amount, parse_date,
+            BillingCycle, BillingSchedule, BillingSchedules, TermDeadlines, TermDuration,
         },
         store::ContractStore,
     },
 };
 
-use super::{FormCardAction, FormField, new_ids, optional_date, optional_text};
+use super::{new_ids, optional_date, optional_text, FormCardAction, FormField};
 
 const CYCLES: [(BillingCycle, &str); 4] = [
     (BillingCycle::Monthly, "monthly"),
@@ -263,7 +263,7 @@ pub(in crate::features::contracts) fn SectionBillingSchedules(
                                     div { class: "BillingSchedule__price",
                                         strong { "{format_billing_amount(term)} · {term.billing_cycle.label()}" }
                                         if let Some((variant, label)) = badge {
-                                            Badge { variant, label }
+                                            Badge { variant, label: rsx! { "{label}" } }
                                         }
                                     }
                                     p { class: "BillingSchedule__period", "{period}" }
@@ -358,49 +358,28 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
                         on_change: move |value| draft.write().billing_schedules.set_payment_method(currency, value),
                     }
                 }
-                if !first && form_id == ContractFormId::Edit {
-                    Button {
-                        variant: ButtonVariant::IconText(ButtonIcon::Trash),
-                        onclick: move |_| { draft.write().billing_schedules.0.remove(index); },
-                        {t!("price-increase-remove")}
-                    }
-                }
             }
         }
     };
 
     rsx! {
-        if form_id == ContractFormId::New {
-            div { class: "CreateContract__card",
-                {heading.clone()}
-                for (index, row) in schedules.iter().enumerate() {
-                    if index > 0 {
-                        FormCardAction {
-                            label: t!("price-increase-remove"),
-                            icon: rsx! { TrashIcon {} },
-                            danger: true,
-                            onclick: move |_| { draft.write().billing_schedules.0.remove(index); },
-                        }
-                    }
-                    {render_row(index, row)}
-                }
-                FormCardAction {
-                    label: t!("price-increase"),
-                    icon: rsx! { PlusIcon {} },
-                    onclick: move |_| draft.write().billing_schedules.add(currency),
-                }
-            }
-        } else {
+        div { class: "CreateContract__card",
+            {heading.clone()}
             for (index, row) in schedules.iter().enumerate() {
-                div { class: "CreateContract__card",
-                    if index == 0 { {heading.clone()} }
-                    {render_row(index, row)}
+                if index > 0 {
+                    FormCardAction {
+                        label: t!("price-increase-remove"),
+                        icon: rsx! { TrashIcon {} },
+                        danger: true,
+                        onclick: move |_| { draft.write().billing_schedules.0.remove(index); },
+                    }
                 }
+                {render_row(index, row)}
             }
-            Button {
-                variant: ButtonVariant::IconText(ButtonIcon::Plus),
+            FormCardAction {
+                label: t!("price-increase"),
+                icon: rsx! { PlusIcon {} },
                 onclick: move |_| draft.write().billing_schedules.add(currency),
-                {t!("price-increase")}
             }
         }
     }

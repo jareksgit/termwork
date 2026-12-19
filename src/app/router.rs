@@ -6,7 +6,7 @@ use crate::features::{
     contracts::{
         detail::ContractDetailView,
         edit::{ContractCreateView, ContractEditView},
-        list::ContractsListView,
+        list::{ContractSort, ContractsListView},
     },
     dashboard::DashboardView,
     settings::SettingsView,
@@ -53,16 +53,18 @@ fn DashboardLayout() -> Element {
 fn ContractsLayout() -> Element {
     let query = use_signal(String::new);
     let selected_category = use_signal(|| "all".to_string());
+    let selected_status = use_signal(|| None);
+    let sort_order = use_signal(ContractSort::default);
     let route = use_route::<Route>();
 
     rsx! {
         match route {
-            Route::ContractDetail { id } | Route::ContractEdit { id: Some(id), .. } => rsx! {
+            Route::ContractDetail { id } => rsx! {
                 ContractDetailView { key: "{id}", id }
             },
-            Route::ContractEdit { id: None, .. } => rsx! {},
+            Route::ContractEdit { .. } => rsx! {},
             _ => rsx! {
-                ContractsListView { query, selected_category }
+                ContractsListView { query, selected_category, selected_status, sort_order }
             },
         }
         Outlet::<Route> {}

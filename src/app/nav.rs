@@ -7,7 +7,7 @@ use crate::{
         icons::{AnalyticsIcon, ContractsIcon, DashboardIcon, PlusIcon},
         Button, ButtonVariant,
     },
-    features::contracts::edit::ContractCreateActions,
+    features::contracts::edit::ContractFormActions,
 };
 
 #[component]
@@ -23,8 +23,8 @@ pub fn AppNav() -> Element {
 
     rsx! {
         div { class: "AppNav",
-            if matches!(active_route, Route::ContractEdit { id: None, .. }) {
-                ContractCreateActions {}
+            if let Route::ContractEdit { id, .. } = active_route {
+                ContractFormActions { id }
             } else {
                 nav { class: "AppNav__links", "aria-label": t!("main-navigation"),
                     Link {

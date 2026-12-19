@@ -118,20 +118,34 @@ Done
 - [x]   Zahlungsarten merken
 - [x]   Toast oben und kann weggewischt werden
 - [x]   + Elemente innerhalb der box mittig
+- [x]   Refactor Input -> like Apple Settings
+- [-]   Dialog mit form andere Farbe?
+- [-]   green button
 
 Todo
-- [ ]
+- [ ]   Zahlungsmethoden merken
+- [x]   AppNav shadow
+- [x]   AppNav Form buttons greater
+- [x]   Buttons bleiben focussiert, nach klick
+- [x]   Detail edit ohne dialog
+- [x]   Token Farben wie svg
+- [x]   Detail -> Fristen ohne Info
+- [x]   Detail -> Fristen Farblogik
+- [x]   Detail -> Kateorie da wo nun der Anbieter steht
+- [x]   Detail -> Vertrag löschen nur in Edit
+- [x]   Mockdaten bereinigen um dokumente
+- [x]   Emoji´s ersetzten durch icons
+- [x]   List refactor contracts
+- [x]   Filter for contracts
+- [x]   Detail ohne copy
 
 Later
 - [ ]   error states
-- [ ]   green button
 - [ ]   PageHeading -> search
 - [ ]   Email bei Anbietern hinterlegen.
         Eingang gescannt und in app hinterlegt
-- [ ]   Dialog mit form andere Farbe?
 - [ ]   Settings Erinnerungen, push, email, kalendar sync
 - [ ]   Impressum, oder was nötig ist
-- [ ]   Refactor Input -> like Apple Settings
 - [ ]   Unterlage hinzufügen zu contracts
 - [ ]   Erinnerungen push nachricht, email
 - [ ]   Erinnerungen Einstellen in Edit.

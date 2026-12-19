@@ -10,7 +10,7 @@ use crate::{
     },
 };
 
-use super::optional_text;
+use super::{optional_text, CategoryLabel};
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub(in crate::features::contracts) struct BasicsDraft {
@@ -106,8 +106,7 @@ pub(in crate::features::contracts) fn FormBasics(mut draft: Signal<ContractDraft
             options: options.iter().map(|category| SegmentOption {
                 value: category.id.clone(),
                 label: rsx! {
-                    span { aria_hidden: "true", "{category.icon} " }
-                    "{category.display_name()}"
+                    CategoryLabel { category: category.clone() }
                 },
             }).collect(),
             on_value_change: move |value: String| {
@@ -123,7 +122,7 @@ pub(in crate::features::contracts) fn FormBasics(mut draft: Signal<ContractDraft
             options: Status::ALL.into_iter().map(|status| SegmentOption {
                 value: status.value().to_string(),
                 label: rsx! {
-                    Badge { variant: status_badge_variant(status), label: status.label(), icon: "●" }
+                    Badge { variant: status_badge_variant(status), label: rsx! { "{status.label()}" }, icon: "●" }
                 },
             }).collect(),
             on_value_change: move |value: String| {

@@ -9,10 +9,7 @@ use crate::{
     },
 };
 
-use super::{
-    super::DetailRow,
-    highlight::TermHighlight,
-};
+use super::super::DetailRow;
 
 #[component]
 pub(in crate::features::contracts) fn SectionTermDeadlines(
@@ -64,7 +61,6 @@ pub(in crate::features::contracts) fn SectionTermDeadlines(
     rsx! {
         section { class: "ContractSection",
             h2 { {t!("terms")} }
-            TermHighlight { terms: terms.clone(), dates, status, today }
             dl { class: "ContractSection__facts",
                 DetailRow { label: t!("contract-start"), value: Some(terms.start_date.as_deref().map(|date| date_format.format_date(date)).unwrap_or_else(|| t!("unknown"))) }
                 DetailRow { label: t!("contract-model"), value: Some(terms.model.label()) }

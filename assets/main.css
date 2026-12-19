@@ -61,9 +61,23 @@ a {
   transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
-.Button--icon:hover,
-.Button--icon:focus-visible {
+:is(.Button, .AppNav__link, .ContractDetailView__back):focus-visible {
+  outline: var(--focus-width) solid var(--color-action);
+  outline-offset: var(--focus-offset);
+}
+
+:is(.Button, .AppNav__link, .ContractDetailView__back):focus:not(:focus-visible) {
+  outline: none;
+}
+
+.Button--icon:active {
   background: var(--color-surface-subtle);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .Button--icon:hover {
+    background: var(--color-surface-subtle);
+  }
 }
 
 .Button--floating {
@@ -160,8 +174,10 @@ a {
   color: var(--color-on-action);
 }
 
-.Button--icon-text:is(:hover, :focus-visible) {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .Button--icon-text:hover {
+    text-decoration: underline;
+  }
 }
 
 .Button__leadingIcon {
@@ -217,10 +233,7 @@ a {
 
 .AppHeader__brand,
 .AppHeader__brandCopy,
-.ContractCard__provider,
 :is(.DashboardView__sectionHeading, .AnalyticsView__sectionHeading),
-.ContractCard__top,
-.ContractCard__bottom,
 .AnalyticsView__breakdownHeading,
 .CostSummaryCard__footer {
   display: flex;
@@ -249,7 +262,6 @@ a {
 }
 
 .AppHeader__brandCopy span,
-.ContractCard__price span,
 .ViewHeading p,
 :is(.DashboardView__sectionHeading, .AnalyticsView__sectionHeading) p {
   color: var(--color-text-muted);
@@ -342,6 +354,15 @@ a {
   overflow-wrap: anywhere;
 }
 
+.CostSummaryCard__title {
+  margin: var(--space-3) 0 0;
+  color: var(--color-on-action);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
 .CostSummaryCard__total {
   display: flex;
   align-items: baseline;
@@ -353,6 +374,10 @@ a {
   letter-spacing: var(--tracking-display);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+.CostSummaryCard__title + .CostSummaryCard__total {
+  margin-block-start: var(--space-1);
 }
 
 .CostSummaryCard__interval {
@@ -497,52 +522,56 @@ a {
 }
 
 .ContractCard {
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
+  align-items: center;
+  justify-items: start;
+  gap: var(--space-1) var(--space-2);
   padding: var(--space-4);
   border-radius: var(--radius-lg);
-}
-
-.ContractCard__top,
-.ContractCard__bottom {
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.ContractCard__provider {
-  align-items: flex-start;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.ContractCard__provider h3 {
-  max-width: 100%;
-  overflow: hidden;
-  margin: 0;
-  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
-.ContractCard__price {
-  flex: 0 0 auto;
-  text-align: right;
+.ContractCard > :nth-child(even) {
+  justify-self: end;
+  text-align: end;
 }
 
-.ContractCard__price strong {
-  display: block;
+.ContractCard .Badge {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+.ContractCard__provider {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.ContractCard__price {
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
-.ContractCard__price span {
+.ContractCard__interval,
+.ContractCard__deadline {
+  color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
 
-.ContractCard__bottom {
-  justify-content: flex-start;
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: var(--border-width) solid var(--color-border);
+.CategoryLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+
+.CategoryLabel > svg {
+  flex-shrink: 0;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
 }
 
 .Badge {
@@ -669,13 +698,6 @@ a {
   }
 }
 
-.ContractCard__deadline {
-  overflow: hidden;
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  overflow-wrap: anywhere;
-}
-
 .AppShell__navigation {
   position: fixed;
   z-index: var(--layer-overlay);
@@ -723,14 +745,14 @@ a {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), gap var(--duration-normal) var(--ease-standard), padding var(--duration-normal) var(--ease-standard);
+  transition: color var(--duration-fast) var(--ease-standard), gap var(--duration-normal) var(--ease-standard), padding var(--duration-normal) var(--ease-standard);
   white-space: nowrap;
 }
 
-.AppNav__link:hover,
-.AppNav__link:focus-visible {
-  background: var(--color-surface-subtle);
-  color: var(--color-text);
+@media (hover: hover) and (pointer: fine) {
+  .AppNav .AppNav__link:hover {
+    color: var(--color-text);
+  }
 }
 
 .AppNav__link.AppNav__link--active {
@@ -805,9 +827,16 @@ a {
   color: var(--color-text-secondary);
 }
 
-.Toast > .Button--icon:is(:hover, :focus-visible) {
+.Toast > .Button--icon:active {
   background: var(--color-surface-subtle);
   color: var(--color-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .Toast > .Button--icon:hover {
+    background: var(--color-surface-subtle);
+    color: var(--color-text);
+  }
 }
 
 .Toast .CloseIcon {
@@ -1051,16 +1080,27 @@ a {
   background: transparent;
 }
 
-.ContractCategoryTabs {
+.ContractsListView__filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.ContractFilterTabs {
   display: flex;
   gap: var(--space-2);
   overflow-x: auto;
-  margin: 0 calc(-1 * var(--focus-width)) var(--space-3);
-  padding: var(--focus-width) var(--focus-width) var(--space-2);
+  margin-inline: calc(-1 * var(--focus-width));
+  padding: var(--focus-width);
   scrollbar-width: none;
 }
 
-.ContractCategoryTabs::-webkit-scrollbar {
+.ContractFilterTabs > .Button {
+  flex-shrink: 0;
+}
+
+.ContractFilterTabs::-webkit-scrollbar {
   display: none;
 }
 
@@ -1148,9 +1188,11 @@ a {
   font-weight: var(--weight-semibold);
 }
 
-.ContractDetailView__back:is(:hover, :focus-visible) {
-  color: var(--color-text);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ContractDetailView__back:hover {
+    color: var(--color-text);
+    text-decoration: underline;
+  }
 }
 
 .ContractDetails {
@@ -1163,13 +1205,13 @@ a {
   grid-column: 1 / -1;
 }
 
-.ContractDetailView__actions {
+.ContractEditView__actions {
   margin-block-start: var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
-.ContractDetailView__actions > .Button {
+.ContractEditView__actions > .Button {
   display: flex;
   justify-content: center;
   inline-size: 100%;
@@ -1205,6 +1247,7 @@ a {
 
 .ContractSection h3 {
   margin: var(--space-3) 0 0;
+  color: var(--color-text-secondary);
   font-size: var(--text-sm);
 }
 
@@ -1217,10 +1260,6 @@ a {
   color: var(--color-text-secondary);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
-}
-
-.ContractSection__notes {
-  white-space: pre-wrap;
 }
 
 .ContractSection__list {
@@ -1258,32 +1297,15 @@ a {
   text-align: right;
 }
 
-.CopyDetailRow {
-  align-items: center;
+.DetailRow--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
 }
 
-.CopyDetailRow__value {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-inline-size: 0;
-}
-
-.CopyDetailRow__value > .Button {
-  flex-shrink: 0;
-}
-
-.CopyDetailRow__value svg {
-  width: var(--icon-sm);
-  height: var(--icon-sm);
-}
-
-.CopyDetailRow__status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+.DetailRow--stacked dd {
+  text-align: start;
+  white-space: pre-wrap;
 }
 
 .BillingSchedule {
@@ -1365,7 +1387,8 @@ a {
   gap: var(--space-4);
 }
 
-.ContractCreateView {
+.ContractFormView,
+.ContractEditView__actions {
   max-inline-size: 48rem;
 }
 
@@ -1375,15 +1398,8 @@ a {
   gap: var(--space-3);
 }
 
-.CreateContract__section > .CreateContract__card + .Button--icon-text,
-.CreateContract > .CreateContract__card + .Button--icon-text {
-  align-self: flex-end;
-  margin-block-start: calc(var(--space-1) - var(--space-3));
-  padding-inline: var(--space-2);
-}
-
-.CreateContract > .CreateContract__card + .Button--icon-text {
-  margin-block-start: calc(var(--space-1) - var(--space-4));
+.CreateContract__section h2 {
+  scroll-margin-block-start: calc(var(--app-header-height) + var(--space-4));
 }
 
 .FormRow {
@@ -1419,51 +1435,52 @@ a {
   overflow-wrap: anywhere;
 }
 
-.ContractCreateView .CreateContract__card {
+.ContractFormView .CreateContract__card {
   display: grid;
   grid-template-columns: var(--space-4) minmax(0, 1fr) var(--space-4);
   column-gap: 0;
   padding-inline: 0;
 }
 
-.ContractCreateView .CreateContract__card > * {
+.ContractFormView .CreateContract__card > * {
   grid-column: 2;
 }
 
-.ContractCreateView .CreateContract__card > .CreateContract__cardActions {
+.ContractFormView .CreateContract__card > .CreateContract__cardActions {
   grid-column: 1 / -1;
 }
 
-.ContractCreateView .CreateContract__card:has(> .CreateContract__cardActions:last-child) {
+.ContractFormView .CreateContract__card:has(> .CreateContract__cardActions:last-child) {
   padding-block-end: 0;
 }
 
-.ContractCreateView .CreateContract__cardActions {
+.ContractFormView .CreateContract__cardActions {
   min-block-size: var(--touch-target-lg);
   padding: var(--space-2) var(--space-4);
   border-block-start: var(--space-1) solid var(--color-surface-subtle);
   border-radius: 0;
-  background: transparent;
+  background: var(--color-surface-subtle);
   color: var(--color-text);
   text-align: center;
   transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
-.ContractCreateView .CreateContract__cardActions:is(:hover, :focus-visible) {
+.ContractFormView .CreateContract__cardActions:active {
   background: var(--color-surface-subtle);
-  text-decoration: none;
 }
 
-.ContractCreateView .CreateContract__cardActions.Button--icon-text-danger {
+@media (hover: hover) and (pointer: fine) {
+  .ContractFormView .CreateContract__cardActions:hover {
+    text-decoration: none;
+  }
+}
+
+.ContractFormView .CreateContract__cardActions.Button--icon-text-danger {
   color: var(--color-danger);
 }
 
-.ContractCreateView .CreateContract__cardActions:last-child {
+.ContractFormView .CreateContract__cardActions:last-child {
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-}
-
-.CreateContract__actions--basics {
-  margin-block-start: var(--space-4);
 }
 
 .ContractForm__group {
@@ -1499,53 +1516,6 @@ a {
   flex-direction: row;
   align-items: center;
   gap: var(--space-2);
-}
-
-.ContractFormSteps {
-  display: grid;
-  gap: var(--space-2);
-  margin-block-end: var(--space-4);
-}
-
-.ContractFormSteps__heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-}
-
-.ContractFormSteps__heading h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  line-height: var(--leading-tight);
-}
-
-.ContractFormSteps__heading span {
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.ContractFormSteps__track {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.ContractFormSteps__segment {
-  flex: 1;
-  block-size: var(--space-1);
-  border-radius: var(--radius-full);
-  background-color: var(--color-surface-subtle);
-}
-
-.ContractFormSteps__segment--previous {
-  background-color: var(--color-text-muted);
-}
-
-.ContractFormSteps__segment--current {
-  background-color: var(--color-action);
 }
 
 .CreateContract__field,
@@ -2079,6 +2049,10 @@ a {
     box-shadow: none;
   }
 
+  .AppNav__links--single {
+    min-block-size: 0;
+  }
+
   .AppNav .AppNav__link {
     justify-content: flex-start;
     gap: var(--space-3);
@@ -2090,7 +2064,7 @@ a {
     white-space: normal;
   }
 
-  .AppNav .AppNav__link:is(:hover, :focus-visible, .AppNav__link--active) {
+  .AppNav .AppNav__link--active {
     color: var(--color-text);
   }
 
@@ -2113,10 +2087,6 @@ a {
     font-weight: var(--weight-semibold);
     text-align: start;
     cursor: pointer;
-  }
-
-  .AppNav .Button--floating:hover {
-    background: var(--color-action-hover);
   }
 
   .AppNav .PlusIcon {
@@ -2166,6 +2136,12 @@ a {
   }
 }
 
+@media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
+  .AppNav .Button--floating:hover {
+    background: var(--color-action-hover);
+  }
+}
+
 @container app-content (min-width: 36rem) {
   .ViewHeading h1 {
     font-size: clamp(var(--text-2xl), 3cqi, var(--text-3xl));
@@ -2211,10 +2187,6 @@ a {
 
   .ContractsListView__search {
     max-inline-size: 36rem;
-  }
-
-  .ContractCategoryTabs {
-    flex-wrap: wrap;
   }
 }
 
@@ -2359,44 +2331,6 @@ a {
   margin-top: calc(-1 * var(--space-2));
 }
 
-.ContractTermHighlight {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-canvas);
-  overflow-wrap: anywhere;
-}
-
-.ContractTermHighlight__heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-2);
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-}
-
-.ContractTermHighlight {
-  margin-top: var(--space-2);
-}
-
-.ContractTermHighlight > strong {
-  font-size: var(--text-lg);
-  line-height: var(--leading-tight);
-}
-
-.ContractTermHighlight__remaining {
-  font-weight: var(--weight-semibold);
-}
-
-.ContractTermHighlight > p {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-}
-
 .EmptyActions {
   display: grid;
   gap: var(--space-3);
@@ -2409,6 +2343,40 @@ a {
 }
 
 @media (width < 48rem) {
+  .AppNav {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .AppNav::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    inset-block-start: calc(-1 * var(--space-3));
+    background: var(--background-nav);
+    backdrop-filter: blur(var(--blur-nav));
+    mask-image: var(--mask-nav);
+    pointer-events: none;
+  }
+
+  .AppNav > * {
+    z-index: var(--layer-raised);
+  }
+
+  /* Keep the WebKit fallback separate so CSS minification preserves both declarations. */
+  @supports not (backdrop-filter: blur(0px)) {
+    .AppNav::before {
+      -webkit-backdrop-filter: blur(var(--blur-nav));
+    }
+  }
+
+  @supports not (mask-image: linear-gradient(black, transparent)) {
+    .AppNav::before {
+      -webkit-mask-image: var(--mask-nav);
+    }
+  }
+
   .AppShell:has(.Dialog[open]) .AppNav {
     visibility: hidden;
   }
@@ -2418,6 +2386,17 @@ a {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     background: var(--color-surface);
+  }
+
+  .AppNav__links--single {
+    display: flex;
+    flex: 0 0 auto;
+  }
+
+  .AppNav > .Button--primary {
+    flex-shrink: 0;
+    min-block-size: var(--touch-target-lg);
+    box-shadow: var(--shadow-float);
   }
 
   .AppNav__link,

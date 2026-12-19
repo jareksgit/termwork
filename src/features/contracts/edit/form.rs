@@ -1,12 +1,8 @@
 use chrono::NaiveDate;
-use dioxus::prelude::*;
 use dioxus_i18n::t;
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    components::{Button, ButtonVariant},
-    features::contracts::models::{Contract, ReminderRules},
-};
+use crate::features::contracts::models::{Contract, ReminderRules};
 
 use super::super::components::{
     BasicsDraft, BillingSchedulesDraft, DetailsDraft, TermDeadlinesDraft,
@@ -137,54 +133,12 @@ impl ContractStep {
             .find(|step| step.query_value() == section)
     }
 
-    pub(super) fn previous(self) -> Option<Self> {
-        (self as usize).checked_sub(1).map(|index| Self::ALL[index])
-    }
-
-    fn next(self) -> Option<Self> {
-        Self::ALL.get(self as usize + 1).copied()
-    }
-
     pub(in crate::features::contracts) fn label(self) -> String {
         match self {
             Self::Basics => t!("basics"),
             Self::TermDeadlines => t!("terms"),
             Self::BillingSchedules => t!("costs"),
             Self::Details => t!("contract-details"),
-        }
-    }
-}
-
-#[component]
-pub(super) fn ContractFormActions(
-    mut step: Signal<ContractStep>,
-    on_cancel: EventHandler<()>,
-) -> Element {
-    let current_step = step();
-    let next_step = current_step.next();
-
-    rsx! {
-        div { class: if current_step == ContractStep::Basics { "Dialog__actions CreateContract__actions--basics" } else { "Dialog__actions" },
-            if let Some(previous) = current_step.previous() {
-                Button {
-                    variant: ButtonVariant::Soft,
-                    onclick: move |_| step.set(previous),
-                    {t!("back")}
-                }
-            } else {
-                Button {
-                    variant: ButtonVariant::Soft,
-                    onclick: move |_| on_cancel.call(()),
-                    {t!("cancel")}
-                }
-            }
-            if let Some(next) = next_step {
-                Button {
-                    variant: ButtonVariant::Soft,
-                    onclick: move |_| step.set(next),
-                    {t!("next")}
-                }
-            }
         }
     }
 }

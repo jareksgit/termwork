@@ -3,7 +3,7 @@ use dioxus_i18n::t;
 
 use crate::{
     components::{Button, ButtonVariant},
-    features::contracts::models::categories,
+    features::contracts::{components::CategoryLabel, models::categories},
 };
 
 #[component]
@@ -12,7 +12,7 @@ pub(super) fn ContractCategoryTabs(
     on_category_change: EventHandler<String>,
 ) -> Element {
     rsx! {
-        div { class: "ContractCategoryTabs",
+        div { class: "ContractCategoryTabs ContractFilterTabs", role: "group", aria_label: t!("category"),
             Button {
                 variant: ButtonVariant::Filter,
                 aria_pressed: selected_category == "all",
@@ -21,14 +21,14 @@ pub(super) fn ContractCategoryTabs(
             }
             for category in categories() {
                 {
-                    let name = category.display_name();
+                    let category_id = category.id.clone();
                     rsx! {
                         Button {
                             key: "{category.id}",
                             variant: ButtonVariant::Filter,
                             aria_pressed: selected_category == category.id,
-                            onclick: move |_| on_category_change.call(category.id.clone()),
-                            "{category.icon} {name}"
+                            onclick: move |_| on_category_change.call(category_id.clone()),
+                            CategoryLabel { category }
                         }
                     }
                 }

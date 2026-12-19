@@ -15,7 +15,7 @@ pub(crate) fn MonthlyFixedCostsCard(
 ) -> Element {
     rsx! {
         CostSummaryCard {
-            label: t!("monthly-fixed-costs"),
+            label: rsx! { {t!("monthly-fixed-costs")} },
             value: format_amount(monthly_total, &currency),
             primary_detail: t!("active-contract-count", count: active_count),
             secondary_detail: if has_other_currencies {

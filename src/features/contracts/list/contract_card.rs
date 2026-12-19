@@ -10,12 +10,12 @@ use crate::{
     },
 };
 
-use super::super::components::status_badge_variant;
+use super::super::components::{status_badge_variant, CategoryLabel};
 
 #[component]
 fn StatusBadge(status: Status) -> Element {
     rsx! {
-        Badge { variant: status_badge_variant(status), label: status.label(), icon: "●" }
+        Badge { variant: status_badge_variant(status), label: rsx! { "{status.label()}" }, icon: "●" }
     }
 }
 
@@ -25,7 +25,7 @@ pub fn ContractCard(contract: Contract) -> Element {
     let today = use_context::<ContractStore>().today();
     let current = contract.current_billing_term(today);
     let term = current.or_else(|| contract.billing_schedules.ordered().into_iter().next());
-    let price_label = term.map_or_else(
+    let interval_label = term.map_or_else(
         || t!("price-unknown"),
         |term| {
             if current.is_none() {
@@ -75,23 +75,14 @@ pub fn ContractCard(contract: Contract) -> Element {
                 id: contract.id.clone(),
             },
             class: "ContractCard",
-            div { class: "ContractCard__top",
-                div { class: "ContractCard__provider",
-                    h3 { "{contract.basics.provider_name}" }
-                    Badge {
-                        label: contract.basics.category.display_name(),
-                        icon: contract.basics.category.icon.as_str(),
-                    }
-                }
-                div { class: "ContractCard__price",
-                    strong { "{term.map(format_billing_amount).unwrap_or_else(|| \"—\".to_string())}" }
-                    span { "{price_label}" }
-                }
+            Badge {
+                label: rsx! { CategoryLabel { category: contract.basics.category.clone() } },
             }
-            div { class: "ContractCard__bottom",
-                StatusBadge { status: contract.basics.status }
-                span { class: "ContractCard__deadline", "{deadline}" }
-            }
+            strong { class: "ContractCard__price", "{term.map(format_billing_amount).unwrap_or_else(|| \"—\".to_string())}" }
+            h3 { class: "ContractCard__provider", "{contract.basics.provider_name}" }
+            span { class: "ContractCard__interval", "{interval_label}" }
+            span { class: "ContractCard__deadline", "{deadline}" }
+            StatusBadge { status: contract.basics.status }
         }
     }
 }

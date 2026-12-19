@@ -84,9 +84,9 @@ pub(crate) fn DashboardView() -> Element {
                 title: t!("dashboard-title"),
             }
             CostSummaryCard {
-                label: t!("fixed-costs"),
+                label: rsx! { {t!("fixed-costs")} },
                 value: format_amount(monthly_total, currency),
-                status: rsx! { Badge { variant: BadgeVariant::Success, label: t!("active-contract-count", count: active_count), icon: "●" } },
+                status: rsx! { Badge { variant: BadgeVariant::Success, label: rsx! { {t!("active-contract-count", count: active_count)} }, icon: "●" } },
                 interval: t!("billing-monthly"),
                 primary_detail: has_other_currencies.then(|| t!("monthly-only-currency", currency: currency)),
                 additional: rsx! {
