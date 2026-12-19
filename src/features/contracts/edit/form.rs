@@ -5,11 +5,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     components::{Button, ButtonVariant},
-    features::contracts::models::Contract,
+    features::contracts::models::{Contract, ReminderRules},
 };
 
 use super::super::components::{
-    BasicsDraft, BillingSchedulesDraft, DetailsDraft, ReminderRulesDraft, TermDeadlinesDraft,
+    BasicsDraft, BillingSchedulesDraft, DetailsDraft, TermDeadlinesDraft,
 };
 
 #[derive(Clone, Copy, PartialEq)]
@@ -40,7 +40,8 @@ pub(crate) struct ContractDraft {
     pub(in crate::features::contracts) term_deadlines: TermDeadlinesDraft,
     pub(in crate::features::contracts) billing_schedules: BillingSchedulesDraft,
     pub(in crate::features::contracts) details: DetailsDraft,
-    pub(in crate::features::contracts) reminder_rules: ReminderRulesDraft,
+    #[serde(skip)]
+    reminder_rules: Option<ReminderRules>,
 }
 
 impl From<&Contract> for ContractDraft {
@@ -50,7 +51,7 @@ impl From<&Contract> for ContractDraft {
             term_deadlines: (&contract.term_deadlines).into(),
             billing_schedules: (&contract.billing_schedules).into(),
             details: (&contract.details).into(),
-            reminder_rules: (&contract.reminder_rules).into(),
+            reminder_rules: Some(contract.reminder_rules.clone()),
         }
     }
 }
@@ -58,6 +59,10 @@ impl From<&Contract> for ContractDraft {
 impl ContractDraft {
     pub(crate) fn is_dirty(&self) -> bool {
         self != &Self::default()
+    }
+
+    pub(super) fn payment_method(&self) -> &str {
+        self.billing_schedules.payment_method()
     }
 
     pub(super) fn build(
@@ -83,8 +88,11 @@ impl ContractDraft {
             .map_err(|message| (ContractStep::Details, message))?;
         let reminder_rules = self
             .reminder_rules
-            .build(&id, term_deadlines.default_reminders(basics.status))
-            .map_err(|message| (ContractStep::ReminderRules, message))?;
+            .clone()
+            .unwrap_or_else(|| ReminderRules {
+                uses_defaults: false,
+                reminder_rules: Vec::new(),
+            });
 
         Ok(Contract {
             id,
@@ -101,19 +109,17 @@ impl ContractDraft {
 pub(in crate::features::contracts) enum ContractStep {
     #[default]
     Basics,
-    TermDeadlines,
     BillingSchedules,
+    TermDeadlines,
     Details,
-    ReminderRules,
 }
 
 impl ContractStep {
-    pub(in crate::features::contracts) const ALL: [Self; 5] = [
+    pub(in crate::features::contracts) const ALL: [Self; 4] = [
         Self::Basics,
-        Self::TermDeadlines,
         Self::BillingSchedules,
+        Self::TermDeadlines,
         Self::Details,
-        Self::ReminderRules,
     ];
 
     pub(in crate::features::contracts) fn query_value(self) -> &'static str {
@@ -122,7 +128,6 @@ impl ContractStep {
             Self::TermDeadlines => "term-deadlines",
             Self::BillingSchedules => "billing-schedules",
             Self::Details => "details",
-            Self::ReminderRules => "reminder-rules",
         }
     }
 
@@ -146,23 +151,17 @@ impl ContractStep {
             Self::TermDeadlines => t!("terms"),
             Self::BillingSchedules => t!("costs"),
             Self::Details => t!("contract-details"),
-            Self::ReminderRules => t!("reminders"),
         }
     }
 }
 
 #[component]
 pub(super) fn ContractFormActions(
-    form_id: ContractFormId,
-    draft: Signal<ContractDraft>,
     mut step: Signal<ContractStep>,
     on_cancel: EventHandler<()>,
 ) -> Element {
     let current_step = step();
     let next_step = current_step.next();
-    let next_disabled = form_id == ContractFormId::New
-        && current_step == ContractStep::Basics
-        && draft.read().basics.build().is_err();
 
     rsx! {
         div { class: if current_step == ContractStep::Basics { "Dialog__actions CreateContract__actions--basics" } else { "Dialog__actions" },
@@ -182,7 +181,6 @@ pub(super) fn ContractFormActions(
             if let Some(next) = next_step {
                 Button {
                     variant: ButtonVariant::Soft,
-                    disabled: next_disabled,
                     onclick: move |_| step.set(next),
                     {t!("next")}
                 }

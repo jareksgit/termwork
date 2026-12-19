@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
+use dioxus_i18n::t;
 
-use crate::components::{Button, ButtonVariant};
+use crate::components::{icons::CloseIcon, Button, ButtonVariant};
 
 #[component]
 pub fn Toast(
@@ -23,10 +24,19 @@ pub fn Toast(
     rsx! {
         div {
             class: "Toast",
-            role: "status",
-            aria_live: "polite",
-            aria_atomic: "true",
-            span { class: "Toast__message", "{message}" }
+            Button {
+                variant: ButtonVariant::Icon,
+                aria_label: t!("close"),
+                onclick: move |_| on_dismiss.call(()),
+                CloseIcon {}
+            }
+            span {
+                class: "Toast__message",
+                role: "status",
+                aria_live: "polite",
+                aria_atomic: "true",
+                "{message}"
+            }
             if let (Some(action_label), Some(on_action)) = (action_label, on_action) {
                 Button {
                     variant: ButtonVariant::Toast,

@@ -20,9 +20,10 @@ pub(crate) fn Select(
     #[props(extends = select, extends = GlobalAttributes)] attributes: Vec<Attribute>,
     #[props(into)] value: String,
     options: Vec<SelectOption>,
+    #[props(default)] embedded: bool,
     on_value_change: EventHandler<String>,
 ) -> Element {
-    rsx! {
+    let control = rsx! {
         select {
             class: "Select",
             onchange: move |event| on_value_change.call(event.value()),
@@ -36,5 +37,11 @@ pub(crate) fn Select(
                 }
             }
         }
+    };
+
+    if embedded {
+        control
+    } else {
+        rsx! { span { class: "Select__container", {control} } }
     }
 }

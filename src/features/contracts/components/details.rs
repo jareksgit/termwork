@@ -6,15 +6,15 @@ use crate::{
     app::AppContext,
     components::{
         icons::{CopyCheckIcon, CopyIcon},
-        Button, ButtonIcon, ButtonVariant, Divider, Select, SelectOption, Textarea,
+        Button, ButtonIcon, ButtonVariant, Select, SelectOption, Textarea,
     },
     features::contracts::{
-        edit::{ContractDraft, ContractFormId, ContractStep},
+        edit::{ContractDraft, ContractFormId},
         models::{Details, Document, DocumentType},
     },
 };
 
-use super::{new_ids, optional_text, ContractSectionHeading, DetailRow, FormField};
+use super::{new_ids, optional_text, DetailRow, FormField};
 
 const DOCUMENT_TYPES: [(DocumentType, &str); 4] = [
     (DocumentType::Contract, "contract"),
@@ -80,12 +80,11 @@ impl DetailsDraft {
 #[component]
 pub(in crate::features::contracts) fn SectionDetails(
     details: Details,
-    contract_id: String,
 ) -> Element {
     let date_format = use_context::<AppContext>().date_format();
     rsx! {
         section { class: "ContractSection",
-            ContractSectionHeading { step: ContractStep::Details, contract_id }
+            h2 { {t!("contract-details")} }
             dl { class: "ContractSection__facts",
                 CopyDetailRow { label: t!("contract-number"), value: details.contract_number }
                 CopyDetailRow { label: t!("customer-number"), value: details.customer_number }
@@ -181,7 +180,7 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
             value: details.cancellation_url_or_email.clone(),
             on_change: move |value| draft.write().details.cancellation_url_or_email = value,
         }
-        div { class: "CreateContract__field",
+        div { class: "FormRow CreateContract__field",
             label { r#for: "{notes_id}", {t!("notes")} }
             Textarea {
                 id: "{notes_id}",
@@ -191,7 +190,6 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
             }
         }
         for (index, document) in details.documents.iter().enumerate() {
-            Divider {}
             {
                 let type_id = form_id.field(&format!("document-{index}-type"));
                 let doc_type = DOCUMENT_TYPES.iter().find(|(doc_type, _)| *doc_type == document.doc_type).unwrap().1;
@@ -204,7 +202,7 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
                             value: document.title.clone(),
                             on_change: move |value| draft.write().details.documents[index].title = value,
                         }
-                        div { class: "CreateContract__field",
+                        div { class: "FormRow CreateContract__field",
                             label { r#for: "{type_id}", {t!("document-type")} }
                             Select {
                                 id: "{type_id}",
@@ -240,20 +238,6 @@ pub(in crate::features::contracts) fn FormDetails(mut draft: Signal<ContractDraf
                     }
                 }
             }
-        }
-        Divider {}
-        Button {
-            variant: ButtonVariant::IconText(ButtonIcon::Plus),
-            onclick: move |_| draft.write().details.documents.push(Document {
-                id: String::new(),
-                contract_id: String::new(),
-                title: String::new(),
-                doc_type: DocumentType::Contract,
-                file_path_or_key: String::new(),
-                mime_type: String::new(),
-                uploaded_at: String::new(),
-            }),
-            {t!("document-add")}
         }
     }
 }

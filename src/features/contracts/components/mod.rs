@@ -1,48 +1,34 @@
 mod basics;
 mod billing_schedules;
 mod contract_form_steps;
+mod cost_summary_card;
 mod details;
-mod reminder_rules;
+mod form_card_action;
+mod form_row;
+mod monthly_fixed_costs_card;
 mod term_deadlines;
+mod upcoming_deadline_card;
 
-pub(super) use basics::{status_badge_variant, BasicsDraft, FormBasics, SectionBasics};
+pub(super) use basics::{status_badge_variant, BasicsDraft, FormBasics};
 pub(super) use billing_schedules::{
     BillingSchedulesDraft, FormBillingSchedules, SectionBillingSchedules,
 };
 pub(super) use contract_form_steps::ContractFormSteps;
+pub(crate) use cost_summary_card::CostSummaryCard;
 pub(super) use details::{DetailsDraft, FormDetails, SectionDetails};
-pub(super) use reminder_rules::{FormReminderRules, ReminderRulesDraft, SectionReminderRules};
+use form_card_action::FormCardAction;
+use form_row::FormRow;
+pub(crate) use monthly_fixed_costs_card::MonthlyFixedCostsCard;
 pub(super) use term_deadlines::{FormTermDeadlines, SectionTermDeadlines, TermDeadlinesDraft};
+pub(crate) use upcoming_deadline_card::UpcomingDeadlineCard;
 
 use dioxus::prelude::*;
-use dioxus_i18n::t;
-
 use crate::{
-    app::Route,
-    components::{icons::EditIcon, ButtonLink, ButtonVariant, Input},
+    components::{DateInput, Input, InputField, InputLayout},
     features::contracts::models::is_valid_date,
 };
 
-use super::edit::{ContractFormId, ContractStep};
-
-#[component]
-fn ContractSectionHeading(step: ContractStep, contract_id: String) -> Element {
-    let title = step.label();
-    rsx! {
-        header { class: "ContractSection__heading",
-            h2 { "{title}" }
-            ButtonLink {
-                to: Route::ContractEdit {
-                    id: Some(contract_id),
-                    section: Some(step.query_value().to_string()),
-                },
-                variant: ButtonVariant::Icon,
-                aria_label: t!("section-edit", section: title),
-                EditIcon {}
-            }
-        }
-    }
-}
+use super::edit::ContractFormId;
 
 #[component]
 fn DetailRow(#[props(into)] label: String, #[props(!optional)] value: Option<String>) -> Element {
@@ -60,19 +46,27 @@ fn FormField(
     #[props(into)] label: String,
     value: String,
     #[props(default = "text")] input_type: &'static str,
+    #[props(default)] layout: InputLayout,
     inputmode: Option<&'static str>,
     #[props(into)] help: Option<String>,
     on_change: EventHandler<String>,
 ) -> Element {
     let id = use_context::<ContractFormId>().field(&id);
     let help_id = format!("{id}-help");
+    let described_by = help.as_ref().map(|_| help_id.clone());
 
     rsx! {
-        div { class: "CreateContract__field",
-            label { r#for: "{id}", "{label}" }
-            Input { id: "{id}", r#type: input_type, inputmode, value, aria_describedby: help.as_ref().map(|_| help_id.clone()), on_value_change: on_change }
-            if let Some(help) = help {
-                p { id: "{help_id}", class: "ContractForm__help", "{help}" }
+        FormRow {
+            InputField {
+                id: id.clone(),
+                label,
+                layout,
+                help: help.map(|help| rsx! { p { id: help_id, class: "ContractForm__help", "{help}" } }),
+                if input_type == "date" {
+                    DateInput { id, value, described_by, on_value_change: on_change }
+                } else {
+                    Input { id, r#type: input_type, inputmode, value, aria_describedby: described_by, on_value_change: on_change }
+                }
             }
         }
     }

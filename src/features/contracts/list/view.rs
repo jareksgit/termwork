@@ -2,17 +2,19 @@ use dioxus::prelude::*;
 use dioxus_i18n::t;
 
 use crate::{
-    components::{Input, Notification, ViewHeading},
+    app::Route,
+    components::{ButtonLink, ButtonVariant, Input, Notification, ViewHeading},
     features::contracts::{models::Contract, store::ContractStore},
 };
 
 use super::{category_tabs::ContractCategoryTabs, ContractCard};
 
 #[component]
-pub(crate) fn ContractsListView() -> Element {
+pub(crate) fn ContractsListView(
+    mut query: Signal<String>,
+    mut selected_category: Signal<String>,
+) -> Element {
     let all_contracts = use_context::<ContractStore>().list();
-    let mut query = use_signal(String::new);
-    let mut selected_category = use_signal(|| "all".to_string());
     let filtered: Vec<Contract> = all_contracts
         .iter()
         .filter(|contract| {
@@ -56,10 +58,22 @@ pub(crate) fn ContractsListView() -> Element {
                 selected_category: selected_category(),
                 on_category_change: move |category| selected_category.set(category),
             }
-            if filtered.is_empty() {
+            if all_contracts.is_empty() {
+                section { class: "EmptyActions",
+                    Notification {
+                        headline: t!("no-contracts-yet"),
+                        description: t!("first-contract-help"),
+                    }
+                    ButtonLink {
+                        to: Route::ContractEdit { id: None, section: None },
+                        variant: ButtonVariant::Primary,
+                        {t!("first-contract")}
+                    }
+                }
+            } else if filtered.is_empty() {
                 Notification {
                     icon: rsx! { "⌕" },
-                    headline: t!("no-contracts"),
+                    headline: if query().trim().is_empty() { t!("no-filter-results") } else { t!("no-search-results") },
                     description: t!("search-adjust"),
                 }
             } else {

@@ -7,6 +7,7 @@ pub(crate) enum BadgeVariant {
     Success,
     Info,
     Warning,
+    Danger,
 }
 
 #[component]
@@ -20,6 +21,7 @@ pub(crate) fn Badge(
         BadgeVariant::Success => "Badge Badge--success",
         BadgeVariant::Info => "Badge Badge--info",
         BadgeVariant::Warning => "Badge Badge--warning",
+        BadgeVariant::Danger => "Badge Badge--danger",
     };
 
     rsx! {

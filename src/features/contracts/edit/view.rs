@@ -9,8 +9,7 @@ use crate::{
 
 use super::{
     super::components::{
-        ContractFormSteps, FormBasics, FormBillingSchedules, FormDetails, FormReminderRules,
-        FormTermDeadlines,
+        ContractFormSteps, FormBasics, FormBillingSchedules, FormDetails, FormTermDeadlines,
     },
     form::{ContractDraft, ContractFormActions, ContractFormId, ContractStep},
 };
@@ -18,50 +17,36 @@ use super::{
 const TITLE_ID: &str = "contract-edit-title";
 
 #[component]
-pub(crate) fn ContractEditView(id: Option<String>, section: Option<String>) -> Element {
+pub(crate) fn ContractEditView(id: String, section: Option<String>) -> Element {
     let store = use_context::<ContractStore>();
-    let contract = id.as_deref().and_then(|id| store.find(id));
-    let mut new_contract_draft = store.new_contract_draft();
-    let mut is_draft_toast_visible = use_context::<Signal<bool>>();
-    let existing_draft = use_signal(|| {
+    let contract = store.find(&id);
+    let draft = use_signal(|| {
         contract
             .as_ref()
             .map(ContractDraft::from)
             .unwrap_or_default()
     });
     let step = use_signal(|| {
-        id.as_ref()
-            .and(section.as_deref())
+        section
+            .as_deref()
             .and_then(ContractStep::from_query)
             .unwrap_or_default()
     });
     let mut closing = use_signal(|| false);
     let nav = use_navigator();
 
-    let is_new = id.is_none();
-    let (form_id, draft) = if is_new {
-        (ContractFormId::New, new_contract_draft)
-    } else {
-        (ContractFormId::Edit, existing_draft)
-    };
+    let form_id = ContractFormId::Edit;
     let (title, subtitle) = match &contract {
         Some(contract) => (
             t!("edit-contract"),
             Some(contract.basics.provider_name.clone()),
         ),
-        None if is_new => (t!("contract-add"), Some(t!("save-minimum"))),
         None => (t!("contract-not-found"), None),
     };
-    let has_form = is_new || contract.is_some();
+    let has_form = contract.is_some();
     let return_to = contract
         .map(|contract| Route::ContractDetail { id: contract.id })
         .unwrap_or(Route::Contracts {});
-
-    use_effect(move || {
-        if is_new {
-            is_draft_toast_visible.set(false);
-        }
-    });
 
     rsx! {
         Dialog {
@@ -70,9 +55,6 @@ pub(crate) fn ContractEditView(id: Option<String>, section: Option<String>) -> E
             on_dismiss: move |_| closing.set(true),
             on_close_animation_end: move |_| {
                 if closing() {
-                    if is_new && new_contract_draft.read().is_dirty() {
-                        is_draft_toast_visible.set(true);
-                    }
                     nav.replace(return_to.clone());
                 }
             },
@@ -102,12 +84,7 @@ pub(crate) fn ContractEditView(id: Option<String>, section: Option<String>) -> E
                         step,
                         contract_id: id,
                         on_cancel: move |_| closing.set(true),
-                        on_saved: move |_| {
-                            if is_new {
-                                new_contract_draft.set(ContractDraft::default());
-                            }
-                            closing.set(true);
-                        },
+                        on_saved: move |_| closing.set(true),
                     }
                 } else {
                     p { {t!("contract-unavailable")} }
@@ -129,7 +106,7 @@ fn ContractForm(
     form_id: ContractFormId,
     draft: Signal<ContractDraft>,
     mut step: Signal<ContractStep>,
-    contract_id: Option<String>,
+    contract_id: String,
     on_cancel: EventHandler<()>,
     on_saved: EventHandler<()>,
 ) -> Element {
@@ -162,7 +139,10 @@ fn ContractForm(
                 if saved() {
                     return;
                 }
-                let result = store.save(contract_id.as_deref(), |id| draft.read().build(id, store.today()));
+                let result = {
+                    let draft = draft.read();
+                    store.save(Some(&contract_id), draft.payment_method(), |id| draft.build(id, store.today()))
+                };
                 match result {
                     Ok(()) => {}
                     Err(SaveContractError::Invalid((invalid_step, message))) => {
@@ -188,9 +168,8 @@ fn ContractForm(
                 ContractStep::TermDeadlines => rsx! { FormTermDeadlines { draft } },
                 ContractStep::BillingSchedules => rsx! { FormBillingSchedules { draft } },
                 ContractStep::Details => rsx! { FormDetails { draft } },
-                ContractStep::ReminderRules => rsx! { FormReminderRules { draft } },
             }
-            ContractFormActions { form_id, draft, step, on_cancel }
+            ContractFormActions { step, on_cancel }
         }
     }
 }

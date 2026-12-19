@@ -4,8 +4,8 @@ use dioxus_i18n::t;
 use crate::{
     app::{AppContext, Route},
     components::{
-        Button, ButtonVariant, Dialog, Divider, Notification, SegmentControl, SegmentOption,
-        Select, SelectOption, Toggle, ViewHeading,
+        Button, ButtonVariant, Dialog, Notification, SegmentControl, SegmentOption, Select,
+        SelectOption, Toggle, ViewHeading,
     },
     features::contracts::store::ContractStore,
 };
@@ -72,7 +72,6 @@ pub(crate) fn SettingsView() -> Element {
                             on_change: move |enabled| app_context.set_reduce_motion(enabled),
                         }
                     }
-                    Divider {}
 
                     section { class: "SettingsView__section",
                         div { class: "SettingsView__sectionHeading",
@@ -127,7 +126,6 @@ pub(crate) fn SettingsView() -> Element {
                             }
                         }
                     }
-                    Divider {}
 
                     section { class: "SettingsView__section",
                         div { class: "SettingsView__sectionHeading",

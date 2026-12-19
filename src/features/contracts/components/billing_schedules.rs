@@ -6,20 +6,20 @@ use serde::{Deserialize, Serialize};
 use crate::{
     app::AppContext,
     components::{
-        Badge, BadgeVariant, Button, ButtonIcon, ButtonVariant, Divider, MultiInput, Notification,
-        SelectOption,
+        Badge, BadgeVariant, Button, ButtonIcon, ButtonVariant, InputLayout, MultiInput,
+        Notification, SelectOption, icons::{PlusIcon, TrashIcon},
     },
     features::contracts::{
-        edit::{ContractDraft, ContractFormId, ContractStep},
+        edit::{ContractDraft, ContractFormId},
         models::{
-            format_billing_amount, format_decimal_amount, parse_date, BillingCycle,
-            BillingSchedule, BillingSchedules, TermDeadlines, TermDuration,
+            BillingCycle, BillingSchedule, BillingSchedules, TermDeadlines, TermDuration,
+            currency_symbol, format_billing_amount, format_decimal_amount, parse_date,
         },
         store::ContractStore,
     },
 };
 
-use super::{new_ids, optional_date, optional_text, ContractSectionHeading, FormField};
+use super::{FormCardAction, FormField, new_ids, optional_date, optional_text};
 
 const CYCLES: [(BillingCycle, &str); 4] = [
     (BillingCycle::Monthly, "monthly"),
@@ -136,8 +136,23 @@ impl BillingSchedulesDraft {
 
     fn add(&mut self, currency: &str) {
         self.row_mut(0, currency);
-        let row = BillingScheduleDraft::new(&self.0.last().unwrap().currency);
+        let mut row = BillingScheduleDraft::new(&self.0.last().unwrap().currency);
+        row.payment_method = self.payment_method().to_owned();
         self.0.push(row);
+    }
+
+    pub(in crate::features::contracts) fn payment_method(&self) -> &str {
+        self.0
+            .iter()
+            .find(|row| !row.payment_method.trim().is_empty())
+            .map_or("", |row| row.payment_method.as_str())
+    }
+
+    fn set_payment_method(&mut self, currency: &str, method: String) {
+        self.row_mut(0, currency);
+        for row in &mut self.0 {
+            row.payment_method.clone_from(&method);
+        }
     }
 
     pub(in crate::features::contracts) fn build(
@@ -212,7 +227,6 @@ fn amount_cents(value: &str) -> Option<u64> {
 #[component]
 pub(in crate::features::contracts) fn SectionBillingSchedules(
     schedules: BillingSchedules,
-    contract_id: String,
 ) -> Element {
     let date_format = use_context::<AppContext>().date_format();
     let today = use_context::<ContractStore>().today();
@@ -220,8 +234,8 @@ pub(in crate::features::contracts) fn SectionBillingSchedules(
     let periods = schedules.periods();
 
     rsx! {
-        section { class: "BillingSchedule",
-            ContractSectionHeading { step: ContractStep::BillingSchedules, contract_id }
+        section { class: "ContractSection BillingSchedule",
+            h2 { {t!("costs")} }
             if periods.is_empty() {
                 Notification {
                     headline: t!("costs-empty"),
@@ -275,6 +289,7 @@ pub(in crate::features::contracts) fn SectionBillingSchedules(
 #[component]
 pub(in crate::features::contracts) fn FormBillingSchedules(
     mut draft: Signal<ContractDraft>,
+    heading: Option<Element>,
 ) -> Element {
     let form_id = use_context::<ContractFormId>();
     let today = use_context::<ContractStore>().today();
@@ -288,88 +303,105 @@ pub(in crate::features::contracts) fn FormBillingSchedules(
         &data.billing_schedules.0[..]
     };
 
-    rsx! {
-        for (index, row) in schedules.iter().enumerate() {
-            if index > 0 { Divider {} }
-            {
-                let first = index == 0;
-                let amount_label = if first { t!("amount") } else { t!("new-amount") };
-                let billing_cycle = row.billing_cycle(&terms, first);
-                let cycle = CYCLES.iter().find(|(cycle, _)| *cycle == billing_cycle).unwrap().1;
-                let valid_from = row.valid_from(&terms, first);
-                let next_billing_date = row.next_billing_date(&terms, today, first);
-                let show_payment_suggestion = first && row.next_billing_date.is_none() && !next_billing_date.is_empty();
-                rsx! {
-                    fieldset { class: "ContractForm__group",
-                        aria_label: first.then_some(t!("costs")),
-                        if !first {
-                            legend { {t!("price-increase-index", index: index)} }
+    let render_row = |index: usize, row: &BillingScheduleDraft| {
+        let first = index == 0;
+        let amount_label = if first { t!("amount") } else { t!("new-amount") };
+        let billing_cycle = row.billing_cycle(&terms, first);
+        let cycle = CYCLES.iter().find(|(cycle, _)| *cycle == billing_cycle).unwrap().1;
+        let valid_from = row.valid_from(&terms, first);
+        rsx! {
+            fieldset { class: "ContractForm__group",
+                aria_label: first.then_some(t!("costs")),
+                if !first {
+                    legend { {t!("price-increase-index", index: index)} }
+                }
+                super::FormRow { MultiInput {
+                    id: form_id.field(&format!("billing-{index}-amount")),
+                    unit_id: form_id.field(&format!("billing-{index}-cycle")),
+                    label: amount_label,
+                    layout: InputLayout::Inline,
+                    unit_label: t!("billing-cycle"),
+                    inputmode: "decimal",
+                    value: row.amount.clone(),
+                    fixed_unit: currency_symbol(&row.currency),
+                    unit: cycle,
+                    unit_options: CYCLES.map(|(cycle, value)| SelectOption::new(value, cycle.label())).to_vec(),
+                    on_value_change: move |value| draft.write().billing_schedules.row_mut(index, currency).amount = value,
+                    on_unit_change: move |value| {
+                        if let Some((cycle, _)) = CYCLES.into_iter().find(|(_, option)| *option == value) {
+                            draft.write().billing_schedules.row_mut(index, currency).billing_cycle = Some(cycle);
                         }
-                        MultiInput {
-                            id: form_id.field(&format!("billing-{index}-amount")),
-                            unit_id: form_id.field(&format!("billing-{index}-cycle")),
-                            label: amount_label,
-                            unit_label: t!("billing-cycle"),
-                            inputmode: "decimal",
-                            value: row.amount.clone(),
-                            unit: cycle,
-                            unit_options: CYCLES.map(|(cycle, value)| SelectOption::new(value, cycle.label())).to_vec(),
-                            on_value_change: move |value| draft.write().billing_schedules.row_mut(index, currency).amount = value,
-                            on_unit_change: move |value| {
-                                if let Some((cycle, _)) = CYCLES.into_iter().find(|(_, option)| *option == value) {
-                                    draft.write().billing_schedules.row_mut(index, currency).billing_cycle = Some(cycle);
-                                }
-                            },
-                        }
-                        p { class: "ContractForm__help ContractForm__help--attached",
-                            {t!("currency-value", currency: row.currency.as_str())}
-                            if first {
-                                " · " {t!("costs-optional")}
-                            }
-                        }
-                        div { class: "CreateContract__fieldRow BillingScheduleForm__dates",
-                            FormField {
-                                id: format!("billing-{index}-from"), label: t!("valid-from"), input_type: "date",
-                                value: valid_from,
-                                on_change: move |value| draft.write().billing_schedules.row_mut(index, currency).valid_from = Some(value),
-                            }
-                            FormField {
-                                id: format!("billing-{index}-next-date"), label: t!("next-payment"), input_type: "date",
-                                value: next_billing_date,
-                                on_change: move |value| draft.write().billing_schedules.row_mut(index, currency).next_billing_date = Some(value),
-                            }
-                        }
-                        if show_payment_suggestion {
-                            p { class: "ContractForm__help ContractForm__help--attached", {t!("payment-suggestion")} }
-                        }
-                        if !first {
-                            FormField {
-                                id: format!("billing-{index}-reason"), label: t!("price-increase-reason"),
-                                value: row.change_reason.clone(),
-                                on_change: move |value| draft.write().billing_schedules.row_mut(index, currency).change_reason = value,
-                            }
-                        }
-                        FormField {
-                            id: format!("billing-{index}-payment"), label: t!("payment-method"),
-                            value: row.payment_method.clone(),
-                            on_change: move |value| draft.write().billing_schedules.row_mut(index, currency).payment_method = value,
-                        }
-                        if !first {
-                            Button {
-                                variant: ButtonVariant::IconText(ButtonIcon::Trash),
-                                onclick: move |_| { draft.write().billing_schedules.0.remove(index); },
-                                {t!("price-increase-remove")}
-                            }
-                        }
+                    },
+                }
+                if first {
+                    p { class: "ContractForm__help", {t!("costs-optional")} }
+                }
+                }
+                FormField {
+                    id: format!("billing-{index}-from"), label: t!("valid-from"), input_type: "date",
+                    layout: InputLayout::Inline,
+                    value: valid_from,
+                    on_change: move |value| draft.write().billing_schedules.row_mut(index, currency).valid_from = Some(value),
+                }
+                if !first {
+                    FormField {
+                        id: format!("billing-{index}-reason"), label: t!("price-increase-reason"),
+                        value: row.change_reason.clone(),
+                        on_change: move |value| draft.write().billing_schedules.row_mut(index, currency).change_reason = value,
+                    }
+                }
+                if first {
+                    FormField {
+                        id: "billing-0-payment", label: t!("payment-method"),
+                        layout: InputLayout::Inline,
+                        value: data.billing_schedules.payment_method().to_string(),
+                        on_change: move |value| draft.write().billing_schedules.set_payment_method(currency, value),
+                    }
+                }
+                if !first && form_id == ContractFormId::Edit {
+                    Button {
+                        variant: ButtonVariant::IconText(ButtonIcon::Trash),
+                        onclick: move |_| { draft.write().billing_schedules.0.remove(index); },
+                        {t!("price-increase-remove")}
                     }
                 }
             }
         }
-        Divider {}
-        Button {
-            variant: ButtonVariant::IconText(ButtonIcon::Plus),
-            onclick: move |_| draft.write().billing_schedules.add(currency),
-            {t!("price-increase")}
+    };
+
+    rsx! {
+        if form_id == ContractFormId::New {
+            div { class: "CreateContract__card",
+                {heading.clone()}
+                for (index, row) in schedules.iter().enumerate() {
+                    if index > 0 {
+                        FormCardAction {
+                            label: t!("price-increase-remove"),
+                            icon: rsx! { TrashIcon {} },
+                            danger: true,
+                            onclick: move |_| { draft.write().billing_schedules.0.remove(index); },
+                        }
+                    }
+                    {render_row(index, row)}
+                }
+                FormCardAction {
+                    label: t!("price-increase"),
+                    icon: rsx! { PlusIcon {} },
+                    onclick: move |_| draft.write().billing_schedules.add(currency),
+                }
+            }
+        } else {
+            for (index, row) in schedules.iter().enumerate() {
+                div { class: "CreateContract__card",
+                    if index == 0 { {heading.clone()} }
+                    {render_row(index, row)}
+                }
+            }
+            Button {
+                variant: ButtonVariant::IconText(ButtonIcon::Plus),
+                onclick: move |_| draft.write().billing_schedules.add(currency),
+                {t!("price-increase")}
+            }
         }
     }
 }
@@ -420,20 +452,24 @@ mod tests {
         let terms = annual_terms();
         let today = date("2026-12-17");
         let mut draft = BillingSchedulesDraft::default();
-        assert!(draft
-            .build("contract", &terms, today)
-            .unwrap()
-            .billing_schedules
-            .is_empty());
+        assert!(
+            draft
+                .build("contract", &terms, today)
+                .unwrap()
+                .billing_schedules
+                .is_empty()
+        );
         let row = draft.row_mut(0, "USD");
         assert_eq!(row.valid_from(&terms, true), "2025-03-14");
         assert_eq!(row.billing_cycle(&terms, true), BillingCycle::Yearly);
         assert_eq!(row.next_billing_date(&terms, today, true), "2027-03-14");
-        assert!(draft
-            .build("contract", &terms, today)
-            .unwrap()
-            .billing_schedules
-            .is_empty());
+        assert!(
+            draft
+                .build("contract", &terms, today)
+                .unwrap()
+                .billing_schedules
+                .is_empty()
+        );
         draft.row_mut(0, "USD").amount = "120".to_string();
         let saved = draft.build("contract", &terms, today).unwrap();
         let price = &saved.billing_schedules[0];
@@ -506,5 +542,43 @@ mod tests {
         assert!(draft.build("contract", &terms, today).is_err());
         draft.row_mut(1, "EUR").valid_from = Some("2025-03-15".to_string());
         assert!(draft.build("contract", &terms, today).is_ok());
+    }
+
+    #[test]
+    fn shared_payment_method_applies_to_existing_and_new_price_stages() {
+        let terms = annual_terms();
+        let today = date("2026-12-17");
+        let mut draft = BillingSchedulesDraft::default();
+        draft.row_mut(0, "EUR").amount = "120".to_string();
+        draft.set_payment_method("EUR", "Lastschrift".to_string());
+        draft.add("EUR");
+        draft.row_mut(1, "EUR").amount = "150".to_string();
+        draft.row_mut(1, "EUR").valid_from = Some("2027-03-14".to_string());
+
+        let saved = draft.build("contract", &terms, today).unwrap();
+        assert!(
+            saved
+                .billing_schedules
+                .iter()
+                .all(|row| { row.payment_method.as_deref() == Some("Lastschrift") })
+        );
+
+        draft.set_payment_method("EUR", "Überweisung".to_string());
+        let saved = draft.build("contract", &terms, today).unwrap();
+        assert!(
+            saved
+                .billing_schedules
+                .iter()
+                .all(|row| { row.payment_method.as_deref() == Some("Überweisung") })
+        );
+
+        draft.set_payment_method("EUR", String::new());
+        let saved = draft.build("contract", &terms, today).unwrap();
+        assert!(
+            saved
+                .billing_schedules
+                .iter()
+                .all(|row| row.payment_method.is_none())
+        );
     }
 }

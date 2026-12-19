@@ -3,14 +3,15 @@ use dioxus_i18n::t;
 
 use crate::{
     app::AppContext,
-    components::ViewHeading,
+    components::{Notification, ViewHeading},
     features::contracts::{
+        components::MonthlyFixedCostsCard,
         models::{categories, format_amount, monthly_cents, Contract, Status},
         store::ContractStore,
     },
 };
 
-use super::{cost_forecast_chart::CostForecastChart, MonthlyFixedCostsCard};
+use super::cost_forecast_chart::CostForecastChart;
 
 #[component]
 pub(crate) fn AnalyticsView() -> Element {
@@ -18,6 +19,21 @@ pub(crate) fn AnalyticsView() -> Element {
     let store = use_context::<ContractStore>();
     let today = store.today();
     let contracts = store.list();
+    if contracts.is_empty()
+        || contracts
+            .iter()
+            .all(|contract| contract.billing_schedules.billing_schedules.is_empty())
+    {
+        return rsx! {
+            div { class: "AnalyticsView",
+                ViewHeading { title: t!("analytics-title") }
+                Notification {
+                    headline: t!("costs-empty"),
+                    description: t!("costs-empty-description"),
+                }
+            }
+        };
+    }
     let active: Vec<&Contract> = contracts
         .iter()
         .filter(|contract| contract.basics.status == Status::Active)

@@ -2,21 +2,16 @@ use dioxus::prelude::*;
 use dioxus_i18n::t;
 
 use crate::{
-    app::AppContext,
-    components::ViewHeading,
-    features::{
-        analytics::MonthlyFixedCostsCard,
-        contracts::{
-            models::{monthly_cents, Contract, Status},
-            store::ContractStore,
-        },
+    app::{AppContext, Route},
+    components::{Badge, BadgeVariant, Button, ButtonLink, ButtonVariant, ViewHeading},
+    features::contracts::{
+        components::CostSummaryCard,
+        models::{format_amount, monthly_cents, Contract, Status, TermEvent, TermEventKind},
+        store::ContractStore,
     },
 };
 
-use super::{
-    annual_budget_card::AnnualBudgetCard, next_deadline_card::NextDeadlineCard,
-    upcoming_deadlines::UpcomingDeadlines,
-};
+use super::upcoming_deadlines::UpcomingDeadlines;
 
 #[component]
 pub(crate) fn DashboardView() -> Element {
@@ -24,6 +19,27 @@ pub(crate) fn DashboardView() -> Element {
     let store = use_context::<ContractStore>();
     let today = store.today();
     let contracts = store.list();
+    if contracts.is_empty() {
+        return rsx! {
+            div { class: "DashboardView",
+                ViewHeading { title: t!("welcome-title"), subtitle: t!("welcome-description") }
+                section { class: "EmptyActions",
+                    ButtonLink {
+                        to: Route::ContractEdit { id: None, section: None },
+                        variant: ButtonVariant::Primary,
+                        {t!("first-contract")}
+                    }
+                    if !store.uses_mock_data() {
+                        Button {
+                            variant: ButtonVariant::Soft,
+                            onclick: move |_| store.set_mock_data(true),
+                            {t!("mock-data")}
+                        }
+                    }
+                }
+            }
+        };
+    }
     let active: Vec<&Contract> = contracts
         .iter()
         .filter(|contract| contract.basics.status == Status::Active)
@@ -38,35 +54,52 @@ pub(crate) fn DashboardView() -> Element {
             .current_billing_term(today)
             .is_some_and(|term| term.currency != currency)
     });
-    let next_deadline = contracts
-        .into_iter()
-        .filter_map(|contract| {
-            contract
-                .term_deadlines
-                .calculate(today, contract.basics.status)
-                .upcoming(today)
-                .map(|event| (contract, event))
-        })
-        .min_by_key(|(_, event)| event.date);
+    let mut deadlines = Vec::new();
+    let mut expired = Vec::new();
+    for contract in contracts {
+        let dates = contract
+            .term_deadlines
+            .calculate(today, contract.basics.status);
+        if let Some(event) = dates.upcoming(today) {
+            deadlines.push((contract.clone(), event));
+        }
+        if dates.events_enabled && dates.manual {
+            if let Some(date) = dates.deadline.filter(|date| *date < today) {
+                expired.push((
+                    contract,
+                    TermEvent {
+                        date,
+                        kind: TermEventKind::Cancellation,
+                    },
+                ));
+            }
+        }
+    }
+    deadlines.sort_by_key(|(_, event)| event.date);
+    expired.sort_by_key(|(_, event)| std::cmp::Reverse(event.date));
 
     rsx! {
         div { class: "DashboardView",
             ViewHeading {
                 title: t!("dashboard-title"),
-                subtitle: t!("dashboard-subtitle"),
             }
-            MonthlyFixedCostsCard {
-                currency: currency.to_string(),
-                monthly_total,
-                active_count,
-                has_other_currencies,
-                show_annual_total: true,
+            CostSummaryCard {
+                label: t!("fixed-costs"),
+                value: format_amount(monthly_total, currency),
+                status: rsx! { Badge { variant: BadgeVariant::Success, label: t!("active-contract-count", count: active_count), icon: "●" } },
+                interval: t!("billing-monthly"),
+                primary_detail: has_other_currencies.then(|| t!("monthly-only-currency", currency: currency)),
+                additional: rsx! {
+                    div { class: "CostSummaryCard__highlight",
+                        span { {t!("annual-costs")} }
+                        strong { "{format_amount(u128::from(monthly_total) * 12, currency)}" }
+                    }
+                },
             }
-            section { class: "DashboardView__metrics",
-                NextDeadlineCard { deadline: next_deadline.clone() }
-                AnnualBudgetCard { monthly_total, currency: currency.to_string() }
+            UpcomingDeadlines { deadlines, today }
+            if !expired.is_empty() {
+                UpcomingDeadlines { deadlines: expired, today, expired: true }
             }
-            UpcomingDeadlines { deadline: next_deadline }
         }
     }
 }

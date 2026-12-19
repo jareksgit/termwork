@@ -3,14 +3,14 @@ use dioxus_i18n::t;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    components::{Badge, BadgeVariant, Input, SegmentControl, SegmentOption},
+    components::{Badge, BadgeVariant, Input, InputField, SegmentControl, SegmentOption},
     features::contracts::{
-        edit::{ContractDraft, ContractFormId, ContractStep},
+        edit::{ContractDraft, ContractFormId},
         models::{categories, Basics, Category, Status},
     },
 };
 
-use super::{optional_text, ContractSectionHeading, DetailRow};
+use super::optional_text;
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub(in crate::features::contracts) struct BasicsDraft {
@@ -62,38 +62,6 @@ pub(in crate::features::contracts) fn status_badge_variant(status: Status) -> Ba
 }
 
 #[component]
-pub(in crate::features::contracts) fn SectionBasics(
-    basics: Basics,
-    contract_id: String,
-) -> Element {
-    rsx! {
-        section { class: "ContractSection",
-            ContractSectionHeading { step: ContractStep::Basics, contract_id }
-            dl { class: "ContractSection__facts",
-                DetailRow {
-                    label: t!("provider"),
-                    value: Some(basics.provider_name),
-                }
-                DetailRow {
-                    label: t!("category"),
-                    value: Some(format!("{} {}", basics.category.icon, basics.category.display_name())),
-                }
-                div { class: "DetailRow",
-                    dt { {t!("status")} }
-                    dd {
-                        Badge {
-                            variant: status_badge_variant(basics.status),
-                            label: basics.status.label(),
-                            icon: "●",
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-#[component]
 pub(in crate::features::contracts) fn FormBasics(mut draft: Signal<ContractDraft>) -> Element {
     let form_id = use_context::<ContractFormId>();
     let provider_id = form_id.field("provider");
@@ -117,17 +85,20 @@ pub(in crate::features::contracts) fn FormBasics(mut draft: Signal<ContractDraft
     }
 
     rsx! {
-        div { class: "CreateContract__field",
-            label { r#for: "{provider_id}", {t!("provider-required")} }
-            Input {
-                id: "{provider_id}",
-                placeholder: t!("provider-placeholder"),
-                required: true,
-                value: basics.provider_name.clone(),
-                on_value_change: move |value| draft.write().basics.provider_name = value,
+        super::FormRow {
+            InputField {
+                id: provider_id.clone(),
+                label: t!("provider-required"),
+                Input {
+                    id: provider_id,
+                    placeholder: t!("provider-placeholder"),
+                    required: true,
+                    value: basics.provider_name.clone(),
+                    on_value_change: move |value| draft.write().basics.provider_name = value,
+                }
             }
         }
-        SegmentControl {
+        super::FormRow { SegmentControl {
             id: category_id,
             label: t!("category-required"),
             value: selected_id.unwrap_or_default(),
@@ -144,8 +115,8 @@ pub(in crate::features::contracts) fn FormBasics(mut draft: Signal<ContractDraft
                     draft.write().basics.category = Some(category.clone());
                 }
             },
-        }
-        SegmentControl {
+        } }
+        super::FormRow { SegmentControl {
             id: status_id,
             label: t!("status"),
             value: basics.status.value(),
@@ -160,6 +131,6 @@ pub(in crate::features::contracts) fn FormBasics(mut draft: Signal<ContractDraft
                     draft.write().basics.status = status;
                 }
             },
-        }
+        } }
     }
 }

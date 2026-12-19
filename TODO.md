@@ -88,8 +88,9 @@ Done
 - [x]   Light/Dark overlay background color
 - [x]   MonthlyFixedCostsCard Schriftgröße
 - [x]   MetricCard, UpcomingDeadlines__card, usw. den shadow entfernen
-
-Todo
+- [x]   concept -> app, components, features structure
+- [x]   detail copy für vertragsnummer und kundennummer
+- [x]   Währung wird künftig in den Settings
 - [x]   iPhone zoom in Inputfelder verhindern
 - [x]   main.css nur mit token variablen
 - [x]   Date-Input text linksbündig
@@ -105,17 +106,32 @@ Todo
 - [x]   AppHeader Glocke entfernen
 - [x]   info.rs als notification.rs
 - [x]   Eingabe Felder für Sprache und Format ganze Breite
+- [x]   MonthlyFixedCostsCard auch Detail, generische Komponenente
+- [x]   UpcomingDeadlines__card und ContractTermHighlight
+        Zusammen als eine Komponente
+- [x]   Statt spätester Kündigungstermin -> nächste 
+        Kündigungsmöglichkeit
+- [x]   Formular refactoring
+- [x]   Form footer mit back und save
+- [x]   Input variante full width und Label Inline 
+- [x]   select wie in input
+- [x]   Zahlungsarten merken
+- [x]   Toast oben und kann weggewischt werden
+- [x]   + Elemente innerhalb der box mittig
+
+Todo
+- [ ]
 
 Later
 - [ ]   error states
 - [ ]   green button
 - [ ]   PageHeading -> search
-- [x]   concept -> app, components, features structure
-- [x]   detail copy für vertragsnummer und kundennummer
-- [ ]   Währung wird künftig in den Settings
 - [ ]   Email bei Anbietern hinterlegen.
         Eingang gescannt und in app hinterlegt
 - [ ]   Dialog mit form andere Farbe?
 - [ ]   Settings Erinnerungen, push, email, kalendar sync
 - [ ]   Impressum, oder was nötig ist
 - [ ]   Refactor Input -> like Apple Settings
+- [ ]   Unterlage hinzufügen zu contracts
+- [ ]   Erinnerungen push nachricht, email
+- [ ]   Erinnerungen Einstellen in Edit.

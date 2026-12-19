@@ -3,7 +3,11 @@ use dioxus::prelude::*;
 use super::AppShell;
 use crate::features::{
     analytics::AnalyticsView,
-    contracts::{detail::ContractDetailView, edit::ContractEditView, list::ContractsListView},
+    contracts::{
+        detail::ContractDetailView,
+        edit::{ContractCreateView, ContractEditView},
+        list::ContractsListView,
+    },
     dashboard::DashboardView,
     settings::SettingsView,
 };
@@ -47,8 +51,20 @@ fn DashboardLayout() -> Element {
 
 #[component]
 fn ContractsLayout() -> Element {
+    let query = use_signal(String::new);
+    let selected_category = use_signal(|| "all".to_string());
+    let route = use_route::<Route>();
+
     rsx! {
-        ContractsListView {}
+        match route {
+            Route::ContractDetail { id } | Route::ContractEdit { id: Some(id), .. } => rsx! {
+                ContractDetailView { key: "{id}", id }
+            },
+            Route::ContractEdit { id: None, .. } => rsx! {},
+            _ => rsx! {
+                ContractsListView { query, selected_category }
+            },
+        }
         Outlet::<Route> {}
     }
 }
@@ -60,12 +76,18 @@ fn Contracts() -> Element {
 
 #[component]
 fn ContractDetail(id: String) -> Element {
-    rsx! { ContractDetailView { key: "{id}", id } }
+    rsx! {}
 }
 
 #[component]
 fn ContractEdit(id: Option<String>, section: Option<String>) -> Element {
-    rsx! { ContractEditView { key: "{id:?}:{section:?}", id, section } }
+    rsx! {
+        if let Some(id) = id {
+            ContractEditView { key: "{id}:{section:?}", id, section }
+        } else {
+            ContractCreateView {}
+        }
+    }
 }
 
 #[component]

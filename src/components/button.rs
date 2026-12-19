@@ -19,7 +19,6 @@ pub(crate) enum ButtonVariant {
     Icon,
     Floating,
     Filter,
-    Option,
     Toast,
 }
 
@@ -36,15 +35,18 @@ impl ButtonVariant {
             Self::Icon => "Button Button--icon",
             Self::Floating => "Button Button--floating",
             Self::Filter => "Button Button--filter",
-            Self::Option => "Button Button--option",
             Self::Toast => "Button Button--toast",
         }
     }
 
     fn leading_icon(self) -> Option<Element> {
         match self {
-            Self::IconText(ButtonIcon::Plus) => Some(rsx! { PlusIcon {} }),
-            Self::Danger | Self::IconText(ButtonIcon::Trash) => Some(rsx! { TrashIcon {} }),
+            Self::IconText(ButtonIcon::Plus) => Some(rsx! {
+                PlusIcon {}
+            }),
+            Self::Danger | Self::IconText(ButtonIcon::Trash) => Some(rsx! {
+                TrashIcon {}
+            }),
             _ => None,
         }
     }

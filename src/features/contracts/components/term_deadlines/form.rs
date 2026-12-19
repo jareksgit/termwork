@@ -5,7 +5,8 @@ use dioxus_i18n::t;
 use crate::{
     app::AppContext,
     components::{
-        Button, ButtonIcon, ButtonVariant, Divider, MultiInput, Notification, Select, SelectOption,
+        Button, ButtonIcon, ButtonVariant, InputField, InputLayout, MultiInput, Notification,
+        Select, SelectOption, icons::{CloseIcon, PlusIcon},
     },
     features::contracts::{
         edit::{ContractDraft, ContractFormId},
@@ -15,7 +16,7 @@ use crate::{
 };
 
 use super::{
-    super::FormField,
+    super::{FormCardAction, FormField, FormRow},
     draft::{DurationDraft, NoticeMode},
     highlight::TermHighlight,
 };
@@ -23,6 +24,7 @@ use super::{
 #[component]
 pub(in crate::features::contracts) fn FormTermDeadlines(
     mut draft: Signal<ContractDraft>,
+    heading: Option<Element>,
 ) -> Element {
     let form_id = use_context::<ContractFormId>();
     let today = use_context::<ContractStore>().today();
@@ -33,7 +35,11 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
     let status = data.basics.status();
     let show_end =
         terms.model == ContractModel::Fixed || matches!(status, Status::Cancelled | Status::Ended);
-    let built = terms.build(today).ok();
+    let built = if form_id == ContractFormId::Edit {
+        terms.build(today).ok()
+    } else {
+        None
+    };
     let notice_value = match terms.notice_mode {
         NoticeMode::UntilEnd => "until-end",
         NoticeMode::Period => "period",
@@ -60,14 +66,20 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
     let mut advanced_open = use_signal(move || advanced);
 
     rsx! {
+        div { class: "CreateContract__card",
+        {heading}
         FormField {
             id: "start-date", label: t!("contract-start"), input_type: "date",
+            layout: InputLayout::Inline,
             help: t!("contract-start-help"),
             value: terms.start_date.clone(),
             on_change: move |value| draft.write().term_deadlines.start_date = value,
         }
-        div { class: "CreateContract__field",
-            label { r#for: "{model_id}", {t!("contract-model-prompt")} }
+        FormRow { InputField {
+            id: model_id.clone(),
+            label: t!("contract-model-prompt"),
+            layout: InputLayout::Inline,
+            help: rsx! { p { class: "ContractForm__help", "{terms.model.explanation()}" } },
             Select {
                 id: "{model_id}",
                 value: terms.model.value(),
@@ -78,8 +90,7 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
                     }
                 },
             }
-            p { class: "ContractForm__help", "{terms.model.explanation()}" }
-        }
+        } }
         if terms.model.has_first_term() {
             DurationField {
                 id: "first-term", label: t!("first-term"), duration: terms.first_term.clone(),
@@ -100,8 +111,13 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
                     },
                 }
             }
-            div { class: "CreateContract__field",
-                label { r#for: "{notice_id}", {t!("notice-period")} }
+            FormRow { InputField {
+                id: notice_id.clone(),
+                label: t!("notice-period"),
+                layout: InputLayout::Inline,
+                help: (terms.notice_mode == NoticeMode::UntilEnd && terms.model.is_recurring()).then(|| rsx! {
+                    p { class: "ContractForm__help", {t!("until-renewal-help")} }
+                }),
                 Select {
                     id: "{notice_id}",
                     value: notice_value,
@@ -118,10 +134,7 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
                         };
                     },
                 }
-                if terms.notice_mode == NoticeMode::UntilEnd && terms.model.is_recurring() {
-                    p { class: "ContractForm__help", {t!("until-renewal-help")} }
-                }
-            }
+            } }
             if terms.notice_mode == NoticeMode::Period {
                 DurationField {
                     id: "notice-period", label: t!("notice-duration"), duration: terms.notice.clone(),
@@ -133,6 +146,7 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
         if show_end {
             FormField {
                 id: "end-date", label: t!("contract-end"), input_type: "date",
+                layout: InputLayout::Inline,
                 help: end_help,
                 value: terms.end_date.clone(),
                 on_change: move |value| draft.write().term_deadlines.end_date = value,
@@ -141,33 +155,74 @@ pub(in crate::features::contracts) fn FormTermDeadlines(
         if let Some(terms) = built.as_ref() {
             TermPreview { terms: terms.clone(), today, status }
         }
-        Divider {}
-        Button {
-            variant: ButtonVariant::IconText(ButtonIcon::Plus),
-            aria_expanded: advanced_open(),
-            onclick: move |_| advanced_open.set(!advanced_open()),
-            {t!("advanced-settings")}
-        }
-        if advanced_open() {
-            div { class: "ContractForm__advancedFields",
+        if form_id == ContractFormId::New {
+            FormCardAction {
+                label: t!("advanced-settings"),
+                icon: rsx! {
+                    if advanced_open() { CloseIcon {} } else { PlusIcon {} }
+                },
+                danger: advanced_open(),
+                aria_expanded: advanced_open(),
+                onclick: move |_| advanced_open.set(!advanced_open()),
+            }
+            if advanced_open() {
                 FormField {
                     id: "rule-start-date", label: t!("alternate-term-start"), input_type: "date",
+                    layout: InputLayout::Inline,
                     help: t!("alternate-start-help"),
                     value: terms.term_start_date.clone(),
                     on_change: move |value| draft.write().term_deadlines.term_start_date = value,
                 }
                 FormField {
                     id: "cancellation-deadline", label: t!("manual-deadline"), input_type: "date",
-                    help: manual_help,
+                    layout: InputLayout::Inline,
+                    help: manual_help.clone(),
                     value: terms.manual_deadline.clone(),
                     on_change: move |value| draft.write().term_deadlines.manual_deadline = value,
                 }
                 if !show_end {
                     FormField {
                         id: "end-date", label: t!("confirmed-end"), input_type: "date",
+                        layout: InputLayout::Inline,
                         help: t!("manual-end-help"),
                         value: terms.end_date.clone(),
                         on_change: move |value| draft.write().term_deadlines.end_date = value,
+                    }
+                }
+            }
+        }
+        }
+        if form_id == ContractFormId::Edit {
+            Button {
+                variant: ButtonVariant::IconText(ButtonIcon::Plus),
+                aria_expanded: advanced_open(),
+                onclick: move |_| advanced_open.set(!advanced_open()),
+                {t!("advanced-settings")}
+            }
+            if advanced_open() {
+                div { class: "CreateContract__card",
+                    FormField {
+                        id: "rule-start-date", label: t!("alternate-term-start"), input_type: "date",
+                        layout: InputLayout::Inline,
+                        help: t!("alternate-start-help"),
+                        value: terms.term_start_date.clone(),
+                        on_change: move |value| draft.write().term_deadlines.term_start_date = value,
+                    }
+                    FormField {
+                        id: "cancellation-deadline", label: t!("manual-deadline"), input_type: "date",
+                        layout: InputLayout::Inline,
+                        help: manual_help,
+                        value: terms.manual_deadline.clone(),
+                        on_change: move |value| draft.write().term_deadlines.manual_deadline = value,
+                    }
+                    if !show_end {
+                        FormField {
+                            id: "end-date", label: t!("confirmed-end"), input_type: "date",
+                            layout: InputLayout::Inline,
+                            help: t!("manual-end-help"),
+                            value: terms.end_date.clone(),
+                            on_change: move |value| draft.write().term_deadlines.end_date = value,
+                        }
                     }
                 }
             }
@@ -192,10 +247,11 @@ fn DurationField(
     let value = duration.value.clone();
     let unit = duration.unit;
     rsx! {
-        MultiInput {
+        FormRow { MultiInput {
             id: form_id.field(id),
             unit_id: form_id.field(&format!("{id}-unit")),
             label,
+            layout: InputLayout::Inline,
             unit_label: t!("time-unit"),
             inputmode: "numeric",
             value: duration.value,
@@ -207,7 +263,7 @@ fn DurationField(
                     on_change.call(DurationDraft { value: value.clone(), unit });
                 }
             },
-        }
+        } }
     }
 }
 

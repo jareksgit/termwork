@@ -5,20 +5,18 @@ use dioxus_i18n::t;
 use crate::{
     app::AppContext,
     features::contracts::{
-        edit::ContractStep,
         models::{ContractDates, ContractModel, Status, TermDeadlines},
     },
 };
 
 use super::{
-    super::{ContractSectionHeading, DetailRow},
+    super::DetailRow,
     highlight::TermHighlight,
 };
 
 #[component]
 pub(in crate::features::contracts) fn SectionTermDeadlines(
     terms: TermDeadlines,
-    contract_id: String,
     status: Status,
     today: NaiveDate,
     dates: ContractDates,
@@ -65,7 +63,7 @@ pub(in crate::features::contracts) fn SectionTermDeadlines(
 
     rsx! {
         section { class: "ContractSection",
-            ContractSectionHeading { step: ContractStep::TermDeadlines, contract_id }
+            h2 { {t!("terms")} }
             TermHighlight { terms: terms.clone(), dates, status, today }
             dl { class: "ContractSection__facts",
                 DetailRow { label: t!("contract-start"), value: Some(terms.start_date.as_deref().map(|date| date_format.format_date(date)).unwrap_or_else(|| t!("unknown"))) }

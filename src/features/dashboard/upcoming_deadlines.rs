@@ -1,41 +1,36 @@
+use chrono::NaiveDate;
 use dioxus::prelude::*;
 use dioxus_i18n::t;
 
 use crate::{
-    app::{AppContext, Route},
     components::Notification,
-    features::contracts::models::{Contract, TermEvent},
+    features::contracts::{
+        components::UpcomingDeadlineCard,
+        models::{Contract, TermEvent},
+    },
 };
 
 #[component]
 pub(super) fn UpcomingDeadlines(
-    #[props(!optional)] deadline: Option<(Contract, TermEvent)>,
+    deadlines: Vec<(Contract, TermEvent)>,
+    today: NaiveDate,
+    #[props(default)] expired: bool,
 ) -> Element {
-    let date_format = use_context::<AppContext>().date_format();
     rsx! {
         section { class: "DashboardView__section",
             div { class: "DashboardView__sectionHeading",
-                div {
-                    h2 { {t!("upcoming-deadlines")} }
-                    p { {t!("upcoming-subtitle")} }
-                }
-                Link { to: Route::Contracts {}, class: "DashboardView__link", {t!("see-all")} }
+                h2 { if expired { {t!("expired-deadlines")} } else { {t!("upcoming-deadlines")} } }
             }
-            if let Some((contract, event)) = deadline {
-                Link {
-                    to: Route::ContractDetail { id: contract.id.clone() },
-                    class: "UpcomingDeadlines__card",
-                    span { class: "UpcomingDeadlines__symbol", "!" }
-                    div {
-                        strong { "{contract.basics.provider_name}" }
-                        span { "{event.kind.label()} · {date_format.display_date(event.date)}" }
-                    }
-                    span { class: "UpcomingDeadlines__arrow", "→" }
-                }
-            } else {
+            if deadlines.is_empty() {
                 Notification {
                     headline: t!("no-upcoming-deadlines"),
                     description: t!("no-upcoming-deadlines-help"),
+                }
+            } else {
+                div { class: "UpcomingDeadlines__list",
+                    for (contract, event) in deadlines {
+                        UpcomingDeadlineCard { key: "{contract.id}", contract, event, today }
+                    }
                 }
             }
         }

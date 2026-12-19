@@ -101,16 +101,6 @@ pub enum ReminderChannel {
     Ics,
 }
 
-impl ReminderChannel {
-    pub fn label(self) -> String {
-        match self {
-            Self::InApp => t!("channel-app"),
-            Self::Email => t!("channel-email"),
-            Self::Ics => t!("channel-calendar"),
-        }
-    }
-}
-
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
 pub enum DocumentType {
     Contract,
@@ -289,21 +279,31 @@ pub fn format_billing_amount(schedule: &BillingSchedule) -> String {
     format_amount(schedule.amount_cents, &schedule.currency)
 }
 
-pub fn format_amount(cents: impl Into<u128>, currency: &str) -> String {
+pub(crate) fn currency_symbol(currency: &str) -> &str {
     match currency {
-        "EUR" => format_euro(cents).replace(',', &t!("decimal-separator")),
-        "USD" => format!("$ {}", display_decimal_amount(cents)),
-        "GBP" => format!("£ {}", display_decimal_amount(cents)),
-        _ => format!("{} {currency}", display_decimal_amount(cents)),
+        "EUR" => "€",
+        "USD" => "$",
+        "GBP" => "£",
+        _ => currency,
     }
 }
 
-pub fn format_euro(cents: impl Into<u128>) -> String {
-    format!("€ {}", format_decimal_amount(cents))
+pub fn format_amount(cents: impl Into<u128>, currency: &str) -> String {
+    t!("currency-amount", amount: display_decimal_amount(cents), currency: currency_symbol(currency))
 }
 
 pub fn display_decimal_amount(cents: impl Into<u128>) -> String {
-    format_decimal_amount(cents).replace(',', &t!("decimal-separator"))
+    let cents = cents.into();
+    let integer = (cents / 100).to_string();
+    let separator = t!("grouping-separator");
+    let mut grouped = String::new();
+    for (index, digit) in integer.chars().enumerate() {
+        if index > 0 && (integer.len() - index) % 3 == 0 {
+            grouped.push_str(&separator);
+        }
+        grouped.push(digit);
+    }
+    format!("{grouped}{}{:02}", t!("decimal-separator"), cents % 100)
 }
 
 pub fn format_decimal_amount(cents: impl Into<u128>) -> String {
@@ -772,7 +772,7 @@ mod tests {
     fn normalizes_billing_cycles_to_monthly_cents() {
         assert_eq!(BillingCycle::Quarterly.monthly_cents(3000), 1000);
         assert_eq!(BillingCycle::Yearly.monthly_cents(12000), 1000);
-        assert_eq!(format_euro(12345u64), "€ 123,45");
+        assert_eq!(format_decimal_amount(12345u64), "123,45");
     }
 
     #[test]
