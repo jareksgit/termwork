@@ -21,7 +21,12 @@ pub(crate) struct AppContext {
 
 pub(crate) fn use_app_context_provider() {
     let i18n = use_init_i18n(|| {
-        let language: Language = LocalStorage::get(&LANGUAGE_KEY.to_string()).unwrap_or_default();
+        let default_language = if cfg!(target_arch = "wasm32") {
+            Language::En
+        } else {
+            Language::default()
+        };
+        let language = LocalStorage::get(&LANGUAGE_KEY.to_string()).unwrap_or(default_language);
         let mut config =
             I18nConfig::new(language.identifier()).with_fallback(Language::default().identifier());
         for language in Language::ALL {
@@ -43,6 +48,26 @@ pub(crate) fn use_app_context_provider() {
         currency,
         date_format,
         i18n,
+    });
+
+    #[cfg(target_arch = "wasm32")]
+    use_effect(move || {
+        if LocalStorage::get::<Language>(&LANGUAGE_KEY.to_string()).is_some() {
+            return;
+        }
+        let mut i18n = i18n;
+        spawn(async move {
+            let preferences = document::eval(
+                "return navigator.languages?.length ? Array.from(navigator.languages) : [navigator.language];",
+            )
+            .join::<Vec<String>>()
+            .await;
+            let language = Language::from_browser_preferences(&preferences.unwrap_or_default());
+            // A manual selection made while detection was running takes priority.
+            if LocalStorage::get::<Language>(&LANGUAGE_KEY.to_string()).is_none() {
+                i18n.set_language(language.identifier());
+            }
+        });
     });
 
     use_effect(move || {

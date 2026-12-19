@@ -45,7 +45,7 @@ pub(crate) fn DashboardView() -> Element {
         .filter(|contract| contract.basics.status == Status::Active)
         .collect();
     let active_count = active.len();
-    let monthly_total: u64 = active
+    let monthly_total: u128 = active
         .iter()
         .map(|contract| monthly_cents(contract, today, currency))
         .sum();
@@ -92,7 +92,7 @@ pub(crate) fn DashboardView() -> Element {
                 additional: rsx! {
                     div { class: "CostSummaryCard__highlight",
                         span { {t!("annual-costs")} }
-                        strong { "{format_amount(u128::from(monthly_total) * 12, currency)}" }
+                        strong { "{format_amount(monthly_total * 12, currency)}" }
                     }
                 },
             }

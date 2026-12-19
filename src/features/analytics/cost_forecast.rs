@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use chrono::{Datelike, Months, NaiveDate};
+use chrono::{Datelike, Days, Months, NaiveDate};
 
 use crate::features::contracts::models::{parse_date, BillingCycle, Contract, Status};
 
@@ -88,29 +88,28 @@ pub(super) fn calculate_cost_forecast(contracts: &[Contract], today: NaiveDate) 
             forecast.estimated_dates |= next_billing.is_none();
 
             for (index, month) in forecast.months.iter().enumerate() {
-                let Some(date) = payment_in_month(cycle, anchor, *month)
+                for date in payments_in_month(cycle, anchor, *month)
                     .filter(|date| *date >= period_start && *date <= period_end)
-                else {
-                    continue;
-                };
-                // Include the complete current month for established price stages.
-                // The next recorded debit governs later months and planned prices.
-                let include_current_month = index == 0
-                    && contract.basics.status != Status::Pending
-                    && (date < today
-                        || valid_from
-                            .or(contract_start)
-                            .is_none_or(|start| start < first_month));
-                if (date < anchor || next_billing.is_some_and(|next| date < next))
-                    && !include_current_month
                 {
-                    continue;
+                    // Include the complete current month for established price stages.
+                    // The next recorded debit governs later months and planned prices.
+                    let include_current_month = index == 0
+                        && contract.basics.status != Status::Pending
+                        && (date < today
+                            || valid_from
+                                .or(contract_start)
+                                .is_none_or(|start| start < first_month));
+                    if (date < anchor || next_billing.is_some_and(|next| date < next))
+                        && !include_current_month
+                    {
+                        continue;
+                    }
+                    let totals = forecast
+                        .totals
+                        .entry(schedule.currency.clone())
+                        .or_default();
+                    totals[index] += u128::from(schedule.amount_cents);
                 }
-                let totals = forecast
-                    .totals
-                    .entry(schedule.currency.clone())
-                    .or_default();
-                totals[index] += u128::from(schedule.amount_cents);
             }
         }
     }
@@ -121,9 +120,32 @@ pub(super) fn calculate_cost_forecast(contracts: &[Contract], today: NaiveDate) 
     forecast
 }
 
-fn payment_in_month(cycle: BillingCycle, anchor: NaiveDate, month: NaiveDate) -> Option<NaiveDate> {
+fn payments_in_month(
+    cycle: BillingCycle,
+    anchor: NaiveDate,
+    month: NaiveDate,
+) -> impl Iterator<Item = NaiveDate> {
+    let first = first_payment_in_month(cycle, anchor, month);
+    std::iter::successors(first, move |date| {
+        date.checked_add_days(Days::new(cycle.fixed_days()?))
+            .filter(|date| date.month() == month.month())
+    })
+}
+
+fn first_payment_in_month(
+    cycle: BillingCycle,
+    anchor: NaiveDate,
+    month: NaiveDate,
+) -> Option<NaiveDate> {
+    if let Some(interval) = cycle.fixed_days() {
+        let days = (anchor - month).num_days().rem_euclid(interval as i64) as u64;
+        return month
+            .checked_add_days(Days::new(days))
+            .filter(|date| date.month() == month.month());
+    }
+    let interval = cycle.months()?;
     let offset = (month.year() - anchor.year()) * 12 + month.month() as i32 - anchor.month() as i32;
-    if offset % cycle.months() as i32 != 0 {
+    if offset % interval as i32 != 0 {
         return None;
     }
     // Calculate relative to the original debit day, including shorter months.
@@ -238,6 +260,56 @@ mod tests {
         assert_eq!(
             forecast.totals["EUR"],
             [13000, 4000, 7000, 1000, 4000, 1000, 1000, 4000, 7000, 1000, 4000, 1000,]
+        );
+    }
+
+    #[test]
+    fn weekly_payments_include_every_debit_and_respect_price_changes() {
+        let mut subscription = contract(
+            Status::Active,
+            vec![
+                schedule(
+                    100,
+                    BillingCycle::Weekly,
+                    Some("2026-11-24"),
+                    Some("2027-01-05"),
+                ),
+                schedule(200, BillingCycle::Weekly, Some("2027-01-15"), None),
+            ],
+        );
+        subscription.term_deadlines.end_date = Some("2027-02-10".to_string());
+        let forecast = calculate_cost_forecast(&[subscription], date("2026-12-19"));
+        assert_eq!(forecast.totals["EUR"][..4], [500, 600, 400, 0]);
+    }
+
+    #[test]
+    fn four_week_and_thirty_day_cycles_count_actual_debits() {
+        let four_week = contract(
+            Status::Active,
+            vec![schedule(
+                100,
+                BillingCycle::EveryFourWeeks,
+                Some("2027-01-01"),
+                None,
+            )],
+        );
+        let thirty_day = contract(
+            Status::Active,
+            vec![schedule(
+                100,
+                BillingCycle::EveryThirtyDays,
+                Some("2027-01-30"),
+                None,
+            )],
+        );
+        let today = date("2027-01-01");
+        assert_eq!(
+            calculate_cost_forecast(&[four_week], today).totals["EUR"][..3],
+            [200, 100, 100]
+        );
+        assert_eq!(
+            calculate_cost_forecast(&[thirty_day], today).totals["EUR"][..3],
+            [100, 0, 200]
         );
     }
 

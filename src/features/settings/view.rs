@@ -10,6 +10,7 @@ use crate::{
     features::contracts::store::ContractStore,
 };
 
+use super::backup::DataManagement;
 use super::models::{ColorScheme, Currency, DateFormat, Language};
 
 const TITLE_ID: &str = "settings-dialog-title";
@@ -146,6 +147,7 @@ pub(crate) fn SettingsView() -> Element {
                             },
                         }
                     }
+                    DataManagement {}
                 }
                 div { class: "Dialog__actions Dialog__actions--end",
                     Button {

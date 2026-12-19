@@ -38,7 +38,7 @@ pub(crate) fn AnalyticsView() -> Element {
         .iter()
         .filter(|contract| contract.basics.status == Status::Active)
         .collect();
-    let total_monthly: u64 = active
+    let total_monthly: u128 = active
         .iter()
         .map(|contract| monthly_cents(contract, today, currency))
         .sum();
@@ -72,7 +72,7 @@ pub(crate) fn AnalyticsView() -> Element {
                 div { class: "AnalyticsView__panel AnalyticsView__categoryPanel",
                     for category in categories.iter() {
                         {
-                            let category_total: u64 = active
+                            let category_total: u128 = active
                                 .iter()
                                 .filter(|contract| contract.basics.category.id == category.id)
                                 .map(|contract| monthly_cents(contract, today, currency))

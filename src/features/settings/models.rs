@@ -51,6 +51,17 @@ impl Language {
             .into_iter()
             .find(|language| language.as_str() == value)
     }
+
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(crate) fn from_browser_preferences(preferences: &[String]) -> Self {
+        preferences
+            .iter()
+            .find_map(|locale| {
+                let identifier: LanguageIdentifier = locale.parse().ok()?;
+                Self::from_value(identifier.language.as_str())
+            })
+            .unwrap_or(Self::En)
+    }
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -157,6 +168,16 @@ mod tests {
     use super::*;
     use dioxus_i18n::fluent::{FluentArgs, FluentBundle, FluentResource};
     use std::collections::BTreeSet;
+
+    #[test]
+    fn browser_preferences_match_supported_languages_in_order() {
+        let preferences = ["fr-FR", "en-US", "de-AT"].map(str::to_string);
+        assert!(Language::from_browser_preferences(&preferences) == Language::En);
+        let preferences = ["de-CH", "en-GB"].map(str::to_string);
+        assert!(Language::from_browser_preferences(&preferences) == Language::De);
+        assert!(Language::from_browser_preferences(&["ja-JP".to_string()]) == Language::En);
+        assert!(Language::from_browser_preferences(&[]) == Language::En);
+    }
 
     fn message_keys(resource: &str) -> BTreeSet<&str> {
         resource

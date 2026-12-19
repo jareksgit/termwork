@@ -42,11 +42,17 @@ pub enum BillingCycle {
     Quarterly,
     SemiAnnual,
     Yearly,
+    Weekly,
+    EveryFourWeeks,
+    EveryThirtyDays,
 }
 
 impl BillingCycle {
     pub fn label(self) -> String {
         match self {
+            Self::Weekly => t!("billing-weekly"),
+            Self::EveryFourWeeks => t!("billing-four-weeks"),
+            Self::EveryThirtyDays => t!("billing-thirty-days"),
             Self::Monthly => t!("billing-monthly"),
             Self::Quarterly => t!("billing-quarterly"),
             Self::SemiAnnual => t!("billing-semiannual"),
@@ -54,12 +60,22 @@ impl BillingCycle {
         }
     }
 
-    pub fn months(self) -> u32 {
+    pub fn months(self) -> Option<u32> {
         match self {
-            Self::Monthly => 1,
-            Self::Quarterly => 3,
-            Self::SemiAnnual => 6,
-            Self::Yearly => 12,
+            Self::Weekly | Self::EveryFourWeeks | Self::EveryThirtyDays => None,
+            Self::Monthly => Some(1),
+            Self::Quarterly => Some(3),
+            Self::SemiAnnual => Some(6),
+            Self::Yearly => Some(12),
+        }
+    }
+
+    pub fn fixed_days(self) -> Option<u64> {
+        match self {
+            Self::Weekly => Some(7),
+            Self::EveryFourWeeks => Some(28),
+            Self::EveryThirtyDays => Some(30),
+            _ => None,
         }
     }
 
@@ -73,17 +89,30 @@ impl BillingCycle {
         }
     }
 
-    pub fn monthly_cents(self, amount_cents: u64) -> u64 {
-        amount_cents / u64::from(self.months())
+    pub fn monthly_cents(self, amount_cents: u64) -> u128 {
+        let amount = u128::from(amount_cents);
+        match self {
+            Self::Weekly => amount * 52 / 12,
+            Self::EveryFourWeeks => amount * 13 / 12,
+            Self::EveryThirtyDays => amount * 365 / (30 * 12),
+            Self::Monthly => amount,
+            Self::Quarterly => amount / 3,
+            Self::SemiAnnual => amount / 6,
+            Self::Yearly => amount / 12,
+        }
     }
 
     pub fn next_payment_from(self, start: NaiveDate, today: NaiveDate) -> Option<NaiveDate> {
         if start >= today {
             return Some(start);
         }
+        if let Some(interval) = self.fixed_days() {
+            let days = (today - start).num_days() as u64;
+            return start.checked_add_days(Days::new(days.div_ceil(interval) * interval));
+        }
         let elapsed =
             (today.year() - start.year()) * 12 + today.month() as i32 - start.month() as i32;
-        let months = self.months();
+        let months = self.months()?;
         let elapsed = (elapsed as u32 / months) * months;
         let date = start.checked_add_months(Months::new(elapsed))?;
         if date < today {
@@ -265,7 +294,7 @@ impl Contract {
     }
 }
 
-pub fn monthly_cents(contract: &Contract, today: NaiveDate, currency: &str) -> u64 {
+pub fn monthly_cents(contract: &Contract, today: NaiveDate, currency: &str) -> u128 {
     contract
         .current_billing_term(today)
         .filter(|schedule| schedule.currency == currency)
@@ -768,9 +797,38 @@ mod tests {
 
     #[test]
     fn normalizes_billing_cycles_to_monthly_cents() {
+        assert_eq!(BillingCycle::Weekly.monthly_cents(1200), 5200);
+        assert_eq!(BillingCycle::EveryFourWeeks.monthly_cents(1200), 1300);
+        assert_eq!(BillingCycle::EveryThirtyDays.monthly_cents(3600), 3650);
         assert_eq!(BillingCycle::Quarterly.monthly_cents(3000), 1000);
         assert_eq!(BillingCycle::Yearly.monthly_cents(12000), 1000);
         assert_eq!(format_decimal_amount(12345u64), "123,45");
+    }
+
+    #[test]
+    fn weekly_payments_follow_seven_day_intervals() {
+        let start = date("2026-12-29");
+        assert_eq!(
+            BillingCycle::Weekly.next_payment_from(start, date("2026-12-30")),
+            Some(date("2027-01-05"))
+        );
+        assert_eq!(
+            BillingCycle::Weekly.next_payment_from(start, date("2027-01-05")),
+            Some(date("2027-01-05"))
+        );
+    }
+
+    #[test]
+    fn fixed_day_payments_cross_calendar_months() {
+        let start = date("2027-01-30");
+        assert_eq!(
+            BillingCycle::EveryFourWeeks.next_payment_from(start, date("2027-02-01")),
+            Some(date("2027-02-27"))
+        );
+        assert_eq!(
+            BillingCycle::EveryThirtyDays.next_payment_from(start, date("2027-02-01")),
+            Some(date("2027-03-01"))
+        );
     }
 
     #[test]

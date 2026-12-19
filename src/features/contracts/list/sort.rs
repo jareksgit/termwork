@@ -51,8 +51,7 @@ impl ContractSort {
                         .current_billing_term(today)
                         .or_else(|| contract.billing_schedules.ordered().into_iter().next());
                     let cost = term.map(|term| {
-                        let amount =
-                            i128::from(term.billing_cycle.monthly_cents(term.amount_cents));
+                        let amount = term.billing_cycle.monthly_cents(term.amount_cents) as i128;
                         let amount = if self == Self::HighestMonthlyCost {
                             -amount
                         } else {

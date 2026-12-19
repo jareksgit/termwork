@@ -21,7 +21,10 @@ use crate::{
 
 use super::{new_ids, optional_date, optional_text, FormCardAction, FormField};
 
-const CYCLES: [(BillingCycle, &str); 4] = [
+const CYCLES: [(BillingCycle, &str); 7] = [
+    (BillingCycle::Weekly, "weekly"),
+    (BillingCycle::EveryFourWeeks, "four_weeks"),
+    (BillingCycle::EveryThirtyDays, "thirty_days"),
     (BillingCycle::Monthly, "monthly"),
     (BillingCycle::Quarterly, "quarterly"),
     (BillingCycle::SemiAnnual, "semi_annual"),

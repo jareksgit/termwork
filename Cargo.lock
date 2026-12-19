@@ -5424,7 +5424,16 @@ dependencies = [
  "dioxus",
  "dioxus-i18n",
  "dioxus-sdk-storage",
+ "futures-channel",
+ "jni 0.21.1",
+ "ndk-context",
+ "objc2",
+ "objc2-foundation",
+ "objc2-ui-kit",
+ "rfd",
  "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

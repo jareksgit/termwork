@@ -121,9 +121,6 @@ Done
 - [x]   Refactor Input -> like Apple Settings
 - [-]   Dialog mit form andere Farbe?
 - [-]   green button
-
-Todo
-- [ ]   Zahlungsmethoden merken
 - [x]   AppNav shadow
 - [x]   AppNav Form buttons greater
 - [x]   Buttons bleiben focussiert, nach klick
@@ -139,6 +136,13 @@ Todo
 - [x]   Filter for contracts
 - [x]   Detail ohne copy
 
+Todo
+- [x]   Form -> Kosten -> Betrag -> wöchentlich
+- [x]   Sprache erkennen by browser
+- [ ]   Impressum, oder was nötig ist
+- [x]   Data exportieren und importieren
+- [ ]   Analytics Seite refactor (% usw.)
+
 Later
 - [ ]   error states
 - [ ]   PageHeading -> search
@@ -149,3 +153,4 @@ Later
 - [ ]   Unterlage hinzufügen zu contracts
 - [ ]   Erinnerungen push nachricht, email
 - [ ]   Erinnerungen Einstellen in Edit.
+- [ ]   Zahlungsmethoden merken

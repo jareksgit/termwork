@@ -168,6 +168,9 @@ search-contracts = Search contracts
 no-contracts = No contracts found
 search-adjust = Adjust your search or filters.
 status-cancelled = Cancelled
+billing-weekly = weekly
+billing-four-weeks = every 4 weeks
+billing-thirty-days = every 30 days
 billing-monthly = monthly
 billing-quarterly = quarterly
 billing-semiannual = semi-annually
@@ -228,6 +231,26 @@ local-storage = Local storage
 local-storage-help = Your contracts are stored locally in this app.
 mock-data = Show sample data
 mock-data-help = Shows sample contracts. Changes to sample data are lost when you reload.
+backup-heading = Data management
+backup-help = Back up your contracts, payment methods and settings in a JSON file or import a backup.
+backup-export = Export
+backup-import = Import
+backup-demo-disabled = Import and export are disabled while sample data is enabled.
+backup-import-options = Import backup
+backup-contract-count = { $count ->
+    [one] The backup contains one contract.
+   *[other] The backup contains { $count } contracts.
+    }
+backup-settings-help = Both import options apply the settings from the backup.
+backup-merge-help = Existing contracts and payment methods are preserved. Identical contracts with the same ID are skipped. Different contracts with the same ID are imported as additional contracts.
+backup-merge = Merge
+backup-restore-help = Replaces all existing contracts and saved payment methods with the backup.
+backup-restore = Restore
+backup-exported = The backup has been exported.
+backup-imported = The backup has been imported.
+backup-invalid = The file does not contain a valid Termwork backup.
+backup-version = This version of the Termwork backup is unsupported.
+backup-file-error = The file could not be read or saved.
 validation-provider = Enter a provider or contract name.
 validation-category = Select a category.
 validation-amount = Enter a valid amount with at most two decimal places.

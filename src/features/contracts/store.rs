@@ -9,7 +9,6 @@ use super::{
 };
 
 const CONTRACTS_KEY: &str = "termwork.contracts.v2";
-const MOCK_MODE_KEY: &str = "termwork.use-mock-data.v1";
 const DRAFT_KEY: &str = "termwork.contract-draft.v2";
 const MOCK_DRAFT_KEY: &str = "termwork.mock-contract-draft.v2";
 const PAYMENT_METHODS_KEY: &str = "termwork.payment-methods.v1";
@@ -47,13 +46,9 @@ pub(crate) fn use_contract_store_provider() {
             }
         }
     });
-    let mock_mode = use_signal(|| LocalStorage::get(&MOCK_MODE_KEY.to_string()).unwrap_or(false));
+    let mock_mode = use_signal(|| false);
     let saved_contracts = use_signal(|| {
-        if mock_mode() {
-            Vec::new()
-        } else {
-            LocalStorage::get(&CONTRACTS_KEY.to_string()).unwrap_or_default()
-        }
+        LocalStorage::get::<Vec<Contract>>(&CONTRACTS_KEY.to_string()).unwrap_or_default()
     });
     let mock_contracts = use_signal(seed_contracts);
     let saved_payment_methods = use_signal(|| remember_saved_payment_methods(&saved_contracts.peek(), None));
@@ -89,7 +84,6 @@ impl ContractStore {
     }
 
     pub(crate) fn set_mock_data(mut self, enabled: bool) {
-        LocalStorage::set(MOCK_MODE_KEY.to_string(), &enabled);
         if !enabled {
             let contracts: Vec<Contract> = LocalStorage::get(&CONTRACTS_KEY.to_string()).unwrap_or_default();
             self.saved_payment_methods.set(remember_saved_payment_methods(&contracts, None));
@@ -124,6 +118,38 @@ impl ContractStore {
         } else {
             (self.saved_payment_methods)()
         }
+    }
+
+    pub(crate) fn backup_data(self) -> Option<(Vec<Contract>, Vec<String>)> {
+        if self.uses_mock_data() {
+            return None;
+        }
+        let contracts = LocalStorage::get(&CONTRACTS_KEY.to_string())
+            .unwrap_or_else(|| (self.saved_contracts)());
+        let mut methods = LocalStorage::get(&PAYMENT_METHODS_KEY.to_string())
+            .unwrap_or_else(|| (self.saved_payment_methods)());
+        remember_contract_payment_methods(&mut methods, &contracts);
+        Some((contracts, methods))
+    }
+
+    pub(crate) fn replace_backup_data(
+        mut self,
+        contracts: Vec<Contract>,
+        payment_methods: Vec<String>,
+    ) -> bool {
+        if self.uses_mock_data() {
+            return false;
+        }
+        let mut methods = Vec::new();
+        for method in payment_methods {
+            remember_payment_method(&mut methods, &method);
+        }
+        remember_contract_payment_methods(&mut methods, &contracts);
+        LocalStorage::set(CONTRACTS_KEY.to_string(), &contracts);
+        LocalStorage::set(PAYMENT_METHODS_KEY.to_string(), &methods);
+        self.saved_contracts.set(contracts);
+        self.saved_payment_methods.set(methods);
+        true
     }
 
     pub(crate) fn find(self, id: &str) -> Option<Contract> {

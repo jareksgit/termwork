@@ -7,7 +7,7 @@ use super::CostSummaryCard;
 
 #[component]
 pub(crate) fn MonthlyFixedCostsCard(
-    monthly_total: u64,
+    monthly_total: u128,
     currency: String,
     active_count: usize,
     has_other_currencies: bool,
@@ -25,7 +25,7 @@ pub(crate) fn MonthlyFixedCostsCard(
             },
             active_indicator: true,
             additional: show_annual_total.then(|| rsx! {
-                {t!("annual-equivalent", amount: format_amount(u128::from(monthly_total) * 12, &currency))}
+                {t!("annual-equivalent", amount: format_amount(monthly_total * 12, &currency))}
             }),
         }
     }

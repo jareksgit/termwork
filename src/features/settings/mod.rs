@@ -1,3 +1,4 @@
+mod backup;
 pub(crate) mod models;
 mod view;
 

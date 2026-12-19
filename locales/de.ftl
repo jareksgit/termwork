@@ -168,6 +168,9 @@ search-contracts = Verträge durchsuchen
 no-contracts = Keine Verträge gefunden
 search-adjust = Passe deine Suche oder Filter an.
 status-cancelled = Gekündigt
+billing-weekly = wöchentlich
+billing-four-weeks = alle 4 Wochen
+billing-thirty-days = alle 30 Tage
 billing-monthly = monatlich
 billing-quarterly = vierteljährlich
 billing-semiannual = halbjährlich
@@ -228,6 +231,26 @@ local-storage = Lokaler Speicher
 local-storage-help = Deine Verträge werden lokal in dieser App gespeichert.
 mock-data = Beispieldaten anzeigen
 mock-data-help = Zeigt Beispielverträge. Änderungen an Beispieldaten gehen beim Neuladen verloren.
+backup-heading = Datenverwaltung
+backup-help = Sichere deine Verträge, Zahlungsarten und Einstellungen in einer JSON-Datei oder importiere eine Sicherung.
+backup-export = Exportieren
+backup-import = Importieren
+backup-demo-disabled = Import und Export sind bei aktivierten Beispieldaten deaktiviert.
+backup-import-options = Sicherung importieren
+backup-contract-count = { $count ->
+    [one] Die Sicherung enthält einen Vertrag.
+   *[other] Die Sicherung enthält { $count } Verträge.
+    }
+backup-settings-help = Beide Importoptionen übernehmen die Einstellungen aus der Sicherung.
+backup-merge-help = Vorhandene Verträge und Zahlungsarten bleiben erhalten. Identische Verträge mit gleicher ID werden übersprungen. Unterschiedliche Verträge mit gleicher ID werden als zusätzliche Verträge übernommen.
+backup-merge = Zusammenführen
+backup-restore-help = Ersetzt alle vorhandenen Verträge und gespeicherten Zahlungsarten durch die Sicherung.
+backup-restore = Wiederherstellen
+backup-exported = Die Sicherung wurde exportiert.
+backup-imported = Die Sicherung wurde importiert.
+backup-invalid = Die Datei enthält keine gültige Termwork-Sicherung.
+backup-version = Diese Version der Termwork-Sicherung wird nicht unterstützt.
+backup-file-error = Die Datei konnte nicht gelesen oder gespeichert werden.
 validation-provider = Bitte gib einen Anbieter oder Vertragsnamen ein.
 validation-category = Bitte wähle eine Kategorie aus.
 validation-amount = Bitte gib einen gültigen Betrag mit höchstens zwei Nachkommastellen ein.
