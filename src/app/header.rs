@@ -13,7 +13,7 @@ pub fn AppHeader(navigation: Element) -> Element {
             Link { to: Route::Home {}, class: "AppHeader__brand",
                 img {
                     class: "AppHeader__mark",
-                    src: asset!("/assets/icons/fristen-icon.svg"),
+                    src: asset!("/assets/icons/logo.svg"),
                     alt: "",
                 }
                 div { class: "AppHeader__brandCopy",
