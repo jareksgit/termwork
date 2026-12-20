@@ -3,9 +3,9 @@
   color-scheme: light dark;
 
   /* Flächen und Text */
-  --color-canvas: light-dark(#f5f5f2, #191a18);
-  --color-surface: light-dark(#ffffff, #222320);
-  --color-surface-subtle: light-dark(#efefeb, #2c2d29);
+  --color-canvas: light-dark(#f5f5f2, #0E152C);
+  --color-surface: light-dark(#ffffff, #151F38);
+  --color-surface-subtle: light-dark(#efefeb, #2A3854);
   --color-nav: light-dark(rgb(255 255 255 / 92%), rgb(34 35 32 / 92%));
   --color-text: light-dark(#171815, #f3f3ef);
   --color-text-secondary: light-dark(#62635d, #b6b7af);
@@ -45,10 +45,10 @@
   --color-brand-red: #e54d3d;
 
   /* Interaktion */
-  --color-action: light-dark(#171815, #f2f2ed);
-  --color-action-hover: light-dark(#30312c, #ffffff);
+  --color-action: light-dark(#0E152C, #f2f2ed);
+  --color-action-hover: light-dark(#1D2944, #ffffff);
   --color-action-pressed: light-dark(#090a08, #deded7);
-  --color-on-action: light-dark(#ffffff, #171815);
+  --color-on-action: light-dark(#ffffff, #0E152C);
   --color-action-subtle: var(--color-surface-subtle);
   --color-focus: light-dark(rgb(23 24 21 / 10%), rgb(242 242 237 / 12%));
   --color-accent: light-dark(color-mix(in srgb, var(--color-brand-green) 72%, black), var(--color-brand-green));
