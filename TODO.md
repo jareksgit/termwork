@@ -135,13 +135,15 @@ Done
 - [x]   List refactor contracts
 - [x]   Filter for contracts
 - [x]   Detail ohne copy
-
-Todo
 - [x]   Form -> Kosten -> Betrag -> wöchentlich
 - [x]   Sprache erkennen by browser
-- [ ]   Impressum, oder was nötig ist
 - [x]   Data exportieren und importieren
+- [x]   Zahlungsmethoden merken
+
+Todo
+- [ ]   Impressum, oder was nötig ist
 - [ ]   Analytics Seite refactor (% usw.)
+- [ ]   Token colors
 
 Later
 - [ ]   error states
@@ -149,8 +151,6 @@ Later
 - [ ]   Email bei Anbietern hinterlegen.
         Eingang gescannt und in app hinterlegt
 - [ ]   Settings Erinnerungen, push, email, kalendar sync
-- [ ]   Impressum, oder was nötig ist
 - [ ]   Unterlage hinzufügen zu contracts
 - [ ]   Erinnerungen push nachricht, email
 - [ ]   Erinnerungen Einstellen in Edit.
-- [ ]   Zahlungsmethoden merken
