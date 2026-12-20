@@ -60,7 +60,6 @@ pub(crate) fn AnalyticsView() -> Element {
                 monthly_total: total_monthly,
                 active_count: active.len(),
                 has_other_currencies,
-                show_annual_total: true,
             }
             section { class: "AnalyticsView__section",
                 div { class: "AnalyticsView__sectionHeading",

@@ -1,7 +1,10 @@
 use dioxus::prelude::*;
 use dioxus_i18n::t;
 
-use crate::features::contracts::models::format_amount;
+use crate::{
+    components::{Badge, BadgeVariant},
+    features::contracts::models::format_amount,
+};
 
 use super::CostSummaryCard;
 
@@ -11,22 +14,22 @@ pub(crate) fn MonthlyFixedCostsCard(
     currency: String,
     active_count: usize,
     has_other_currencies: bool,
-    #[props(default)] show_annual_total: bool,
 ) -> Element {
     rsx! {
         CostSummaryCard {
-            label: rsx! { {t!("monthly-fixed-costs")} },
+            label: rsx! { {t!("fixed-costs")} },
             value: format_amount(monthly_total, &currency),
-            primary_detail: t!("active-contract-count", count: active_count),
-            secondary_detail: if has_other_currencies {
-                t!("monthly-only-currency", currency: currency.as_str())
-            } else {
-                t!("monthly-estimate")
+            status: rsx! {
+                Badge { variant: BadgeVariant::Success, label: rsx! { {t!("active-contract-count", count: active_count)} }, icon: "●" }
             },
-            active_indicator: true,
-            additional: show_annual_total.then(|| rsx! {
-                {t!("annual-equivalent", amount: format_amount(monthly_total * 12, &currency))}
-            }),
+            interval: t!("billing-monthly"),
+            primary_detail: has_other_currencies.then(|| t!("monthly-only-currency", currency: currency.as_str())),
+            additional: rsx! {
+                div { class: "CostSummaryCard__highlight",
+                    span { {t!("annual-costs")} }
+                    strong { "{format_amount(monthly_total * 12, &currency)}" }
+                }
+            },
         }
     }
 }

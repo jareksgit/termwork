@@ -1997,7 +1997,7 @@ a {
     --app-content-width: 68rem;
     --app-frame-width: calc(var(--app-content-width) + 2 * var(--app-gutter) + var(--safe-left) + var(--safe-right));
     --app-header-height: calc(4.5rem + var(--safe-top));
-    --app-narrow-content-width: calc(100% / 3);
+    --app-narrow-content-width: calc(100% / 2);
   }
 
   .AppHeader,

@@ -142,7 +142,7 @@ Done
 
 Todo
 - [x]   Design improvement tablet und desktop
-- [ ]   Summary card
+- [x]   Summary card analytics
 - [ ]   Token colors (logo)
 - [ ]   Impressum, oder was nötig ist
 - [ ]   Analytics Seite refactor (% usw.)
