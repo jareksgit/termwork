@@ -7,7 +7,7 @@ use crate::{
 };
 
 #[component]
-pub fn AppHeader() -> Element {
+pub fn AppHeader(navigation: Element) -> Element {
     rsx! {
         header { class: "AppHeader",
             Link { to: Route::Home {}, class: "AppHeader__brand",
@@ -21,6 +21,7 @@ pub fn AppHeader() -> Element {
                     span { {t!("app-tagline")} }
                 }
             }
+            {navigation}
             div { class: "AppHeader__actions",
                 ButtonLink {
                     to: Route::Settings {},

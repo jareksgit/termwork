@@ -522,7 +522,7 @@ a {
 .ContractsListView__contractList {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .ContractCard {
@@ -1093,6 +1093,7 @@ a {
 
 .ContractFilterTabs {
   display: flex;
+  flex-wrap: nowrap;
   gap: var(--space-2);
   overflow-x: auto;
   margin-inline: calc(-1 * var(--focus-width));
@@ -1221,13 +1222,6 @@ a {
   inline-size: 100%;
   min-block-size: var(--touch-target-lg);
   border-radius: inherit;
-}
-
-@container app-content (min-width: 48rem) {
-  .ContractDetails {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
 }
 
 .BillingSchedule__price {
@@ -1990,82 +1984,109 @@ a {
   }
 }
 
+@media (min-width: 36rem) {
+  .AppShell {
+    --app-wide-content-width: calc(100% * 2 / 3);
+    --app-narrow-content-width: var(--app-wide-content-width);
+    --app-content-inset: calc((100% - var(--app-wide-content-width)) / 2);
+  }
+}
+
 @media (min-width: 48rem) {
   .AppShell {
+    --app-content-width: 68rem;
+    --app-frame-width: calc(var(--app-content-width) + 2 * var(--app-gutter) + var(--safe-left) + var(--safe-right));
     --app-header-height: calc(4.5rem + var(--safe-top));
-    display: grid;
-    grid-template-columns: clamp(12rem, 19vw, 15rem) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      "header header"
-      "nav main";
+    --app-narrow-content-width: calc(100% / 3);
+  }
+
+  .AppHeader,
+  .AppShell__main {
+    inline-size: 100%;
+    max-inline-size: var(--app-frame-width);
+    margin-inline: auto;
   }
 
   .AppHeader {
-    grid-area: header;
     position: sticky;
-    inset-inline: auto;
-    padding-block: var(--safe-top) 0;
-    border-block-end: var(--border-width) solid var(--color-border);
-    background: var(--color-surface);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "brand navigation settings";
+    gap: var(--space-2);
+    block-size: auto;
+    min-block-size: var(--app-header-height);
+    padding-block: calc(var(--space-3) + var(--safe-top)) var(--space-3);
+    background-color: transparent;
+  }
+
+  .AppHeader::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    inset-block-end: calc(-1 * var(--header-fade-length));
+    background: var(--background-header);
+    backdrop-filter: blur(var(--blur-nav));
+    mask-image: var(--mask-header);
+    pointer-events: none;
+  }
+
+  /* Match the mobile navigation's WebKit fallbacks. */
+  @supports not (backdrop-filter: blur(0px)) {
+    .AppHeader::before {
+      -webkit-backdrop-filter: blur(var(--blur-nav));
+    }
+  }
+
+  @supports not (mask-image: linear-gradient(black, transparent)) {
+    .AppHeader::before {
+      -webkit-mask-image: var(--mask-header);
+    }
+  }
+
+  .AppHeader__brand {
+    grid-area: brand;
+    justify-self: start;
+    gap: var(--space-2);
+  }
+
+  .AppHeader__actions {
+    grid-area: settings;
+    justify-self: end;
   }
 
   .AppShell__main {
-    grid-area: main;
-    inline-size: 100%;
-    max-inline-size: 90rem;
-    padding-block: var(--space-6) calc(var(--space-8) + var(--safe-bottom));
-    padding-inline-start: var(--app-gutter);
+    padding-block: var(--space-4) calc(var(--space-8) + var(--safe-bottom));
   }
 
   .AppShell__navigation {
-    display: contents;
+    grid-area: navigation;
+    position: static;
+    min-inline-size: 0;
   }
 
   .AppNav {
-    grid-area: nav;
-    position: sticky;
-    z-index: var(--layer-sticky);
-    inset: auto;
-    inset-block-start: var(--app-header-height);
-    align-self: start;
-    align-items: stretch;
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: var(--space-5);
-    block-size: calc(100dvh - var(--app-header-height));
-    overflow-y: auto;
-    padding-block: var(--space-6) calc(var(--space-4) + var(--safe-bottom));
-    padding-inline: calc(var(--space-3) + var(--safe-left)) var(--space-3);
-    border-inline-end: var(--border-width) solid var(--color-border);
-    background: var(--color-surface);
-    pointer-events: auto;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: 0;
   }
 
   .AppNav__links {
-    align-items: stretch;
-    flex: 0 0 auto;
-    flex-direction: column;
-    height: auto;
+    min-block-size: 0;
+    gap: 0;
     padding: 0;
-    border-radius: 0;
     background: transparent;
     box-shadow: none;
   }
 
   .AppNav__links--single {
-    min-block-size: 0;
+    margin-inline-start: auto;
   }
 
   .AppNav .AppNav__link {
-    justify-content: flex-start;
-    gap: var(--space-3);
-    height: auto;
-    min-height: var(--touch-target);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
     color: var(--color-text-secondary);
-    white-space: normal;
   }
 
   .AppNav .AppNav__link--active {
@@ -2079,17 +2100,15 @@ a {
   }
 
   .AppNav .Button--floating {
-    justify-content: flex-start;
+    flex-shrink: 0;
     gap: var(--space-2);
     inline-size: auto;
     block-size: auto;
     min-block-size: var(--touch-target);
-    padding: var(--space-2);
-    border-radius: var(--radius-md);
+    padding: var(--space-2) var(--space-3);
     box-shadow: none;
     font-size: var(--text-sm);
     font-weight: var(--weight-semibold);
-    text-align: start;
     cursor: pointer;
   }
 
@@ -2105,7 +2124,7 @@ a {
   .Toast {
     position: fixed;
     inset-block-end: calc(var(--space-4) + var(--safe-bottom));
-    inset-inline-end: calc(var(--app-gutter) + var(--safe-right));
+    inset-inline-end: max(calc(var(--app-gutter) + var(--safe-right)), calc((100% - var(--app-content-width)) / 2));
     margin: 0;
   }
 
@@ -2140,6 +2159,29 @@ a {
   }
 }
 
+@media (min-width: 64rem) {
+  .AppHeader {
+    column-gap: var(--space-5);
+  }
+
+  .AppHeader__brand,
+  .AppNav {
+    gap: var(--space-3);
+  }
+
+  .AppNav__links {
+    gap: var(--space-1);
+  }
+
+  .AppNav .AppNav__link {
+    padding-inline: var(--space-3);
+  }
+
+  .AppNav .Button--floating {
+    padding-inline: var(--space-4);
+  }
+}
+
 @media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
   .AppNav .Button--floating:hover {
     background: var(--color-action-hover);
@@ -2149,48 +2191,6 @@ a {
 @container app-content (min-width: 36rem) {
   .ViewHeading h1 {
     font-size: clamp(var(--text-2xl), 3cqi, var(--text-3xl));
-  }
-
-  :is(.DashboardView, .AnalyticsView) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: var(--space-5);
-  }
-
-  :is(.DashboardView, .AnalyticsView) > .ViewHeading,
-  :is(.DashboardView, .AnalyticsView) > .CostSummaryCard,
-  .DashboardView__section {
-    grid-column: 1 / -1;
-    margin: 0;
-  }
-
-  :is(.DashboardView__section, .AnalyticsView__section) {
-    margin: 0;
-    min-inline-size: 0;
-  }
-
-  .AnalyticsView > .AnalyticsView__section {
-    display: grid;
-    grid-row: span 2;
-    grid-template-rows: subgrid;
-    align-self: stretch;
-    row-gap: var(--space-3);
-  }
-
-  .AnalyticsView__section > .AnalyticsView__sectionHeading,
-  .AnalyticsView__section > .AnalyticsView__panel {
-    margin: 0;
-  }
-
-  .AnalyticsView__categoryPanel {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-
-  .ContractsListView__search {
-    max-inline-size: 36rem;
   }
 }
 
@@ -2385,6 +2385,103 @@ a {
 .UpcomingDeadlines__list {
   display: grid;
   gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 36rem) {
+  :is(.DashboardView, .AnalyticsView) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-5);
+  }
+
+  :is(.DashboardView, .AnalyticsView) > :is(.ViewHeading, .CostSummaryCard),
+  :is(.DashboardView__section, .AnalyticsView__section),
+  .AnalyticsView__section > .AnalyticsView__panel {
+    margin-block: 0;
+    min-inline-size: 0;
+  }
+
+  :is(.DashboardView, .AnalyticsView, .ContractsListView, .ContractFormView) > .ViewHeading,
+  .DashboardView__sectionHeading,
+  .AnalyticsView__section > .AnalyticsView__sectionHeading,
+  :is(.DashboardView, .AnalyticsView, .ContractDetails) > .CostSummaryCard {
+    inline-size: var(--app-narrow-content-width);
+    margin-inline: var(--app-content-inset) auto;
+  }
+
+  .CostSummaryCard__heading {
+    flex-wrap: wrap;
+  }
+
+  .UpcomingDeadlines__list,
+  .ContractsListView__contractList,
+  .ContractsListView__search,
+  .AnalyticsView__section > .AnalyticsView__panel,
+  .ContractDetailView__navigation,
+  .ContractDetails > .ContractSection,
+  .CreateContract__section,
+  .ContractEditView__actions,
+  .EmptyActions,
+  :is(.DashboardView, .DashboardView__section, .ContractsListView, .AnalyticsView, .ContractDetailView) > .Notification {
+    inline-size: var(--app-wide-content-width);
+    margin-inline: auto;
+  }
+
+  .ContractDetails > * {
+    justify-self: start;
+  }
+
+  .ContractFilterTabs {
+    margin-inline: 0;
+  }
+
+  .ContractFormView,
+  .ContractEditView__actions {
+    max-inline-size: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  .ContractFormView .CreateContract__card:has(> .CreateContract__cardActions:last-child) {
+    padding-block-end: var(--space-4);
+  }
+
+  .ContractFormView .CreateContract__card > .CreateContract__cardActions {
+    grid-column: 2;
+    justify-self: start;
+    min-block-size: var(--touch-target);
+    border: 0;
+    border-radius: var(--radius-full);
+  }
+
+  .ContractEditView__actions {
+    display: flex;
+    background: transparent;
+  }
+
+  .ContractEditView__actions > .Button {
+    inline-size: auto;
+    min-block-size: var(--touch-target);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-subtle);
+  }
+
+  .EmptyActions,
+  .SettingsView__backupActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .EmptyActions > .Notification {
+    flex-basis: 100%;
+  }
+
+  .SettingsView__backupImport > .Button {
+    justify-self: start;
+  }
 }
 
 @media (width < 48rem) {

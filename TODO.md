@@ -141,9 +141,11 @@ Done
 - [x]   Zahlungsmethoden merken
 
 Todo
+- [x]   Design improvement tablet und desktop
+- [ ]   Summary card
+- [ ]   Token colors (logo)
 - [ ]   Impressum, oder was nötig ist
 - [ ]   Analytics Seite refactor (% usw.)
-- [ ]   Token colors
 
 Later
 - [ ]   error states

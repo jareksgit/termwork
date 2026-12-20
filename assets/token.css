@@ -22,6 +22,14 @@
     transparent 100%
   );
   --mask-nav: linear-gradient(to bottom, transparent, black var(--space-3));
+  --header-fade-length: var(--space-5);
+  --background-header: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-canvas) 88%, transparent) 0%,
+    color-mix(in srgb, var(--color-canvas) 82%, transparent) calc(100% - var(--header-fade-length)),
+    transparent 100%
+  );
+  --mask-header: linear-gradient(to top, transparent, black var(--header-fade-length));
   --background-overlay:
     radial-gradient(transparent 70%, light-dark(rgb(0 0 0 / 80%), rgb(255 255 255 / 80%))) 0 0 / 4px 4px repeat,
     linear-gradient(light-dark(rgb(255 255 255 / 40%), rgb(0 0 0 / 40%)), light-dark(rgb(255 255 255 / 40%), rgb(0 0 0 / 40%))) 0 0 / 100% 100% no-repeat;

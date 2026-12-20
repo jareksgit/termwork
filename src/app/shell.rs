@@ -18,20 +18,23 @@ pub fn AppShell() -> Element {
         div { class: "AppShell",
             "data-ui-theme": app_context.color_scheme().as_str(),
             "data-reduce-motion": app_context.reduce_motion().to_string(),
-            AppHeader {}
-            div { class: "AppShell__navigation",
-                if is_draft_toast_visible() {
-                    Toast {
-                        message: t!("draft-saved"),
-                        on_dismiss: move |_| is_draft_toast_visible.set(false),
-                        action_label: Some(t!("discard")),
-                        on_action: move |_| {
-                            new_contract_draft.set(ContractDraft::default());
-                            is_draft_toast_visible.set(false);
-                        },
+            AppHeader {
+                navigation: rsx! {
+                    div { class: "AppShell__navigation",
+                        if is_draft_toast_visible() {
+                            Toast {
+                                message: t!("draft-saved"),
+                                on_dismiss: move |_| is_draft_toast_visible.set(false),
+                                action_label: Some(t!("discard")),
+                                on_action: move |_| {
+                                    new_contract_draft.set(ContractDraft::default());
+                                    is_draft_toast_visible.set(false);
+                                },
+                            }
+                        }
+                        AppNav {}
                     }
                 }
-                AppNav {}
             }
             main { class: "AppShell__main", Outlet::<Route> {} }
         }
